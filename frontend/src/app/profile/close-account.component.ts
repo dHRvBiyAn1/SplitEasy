@@ -51,10 +51,19 @@ import { translate } from '../core/i18n/i18n.service';
       display: block;
     }
     section {
-      padding: var(--sp-6);
+      padding: 14px;
+      box-shadow: none;
+      border-radius: var(--radius-card);
+      font-size: 13px;
     }
     h2 {
-      margin-top: 0;
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    p {
+      margin: 0 0 8px;
+      color: var(--ink2);
     }
     form {
       display: grid;

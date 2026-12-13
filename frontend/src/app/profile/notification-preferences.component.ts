@@ -60,11 +60,70 @@ const SWITCHES: { key: keyof NotificationPreferences; label: string }[] = [
     </details>
   `,
   styles: `
+    :host {
+      display: block;
+    }
+    details {
+      padding: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+    }
+    summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
     .switch {
       display: flex;
-      gap: var(--sp-3);
+      flex-direction: row-reverse;
       align-items: center;
-      padding: var(--sp-2) 0;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 42px;
+      font-size: 14px;
+      cursor: pointer;
+      border-top: 1px solid var(--line);
+    }
+    .switch:first-of-type {
+      margin-top: 8px;
+    }
+    .switch input {
+      appearance: none;
+      width: 36px;
+      height: 21px;
+      border-radius: 11px;
+      background: var(--line);
+      position: relative;
+      margin: 0;
+      cursor: pointer;
+      flex: none;
+      transition: background 0.25s;
+    }
+    .switch input::after {
+      content: '';
+      position: absolute;
+      top: 2.5px;
+      left: 2.5px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--surface);
+      transition: translate 0.2s;
+    }
+    .switch input:checked {
+      background: var(--feature);
+    }
+    .switch input:checked::after {
+      translate: 15px 0;
+    }
+    .switch input:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+    .switch input:disabled {
+      opacity: 0.6;
+      cursor: default;
     }
   `,
 })

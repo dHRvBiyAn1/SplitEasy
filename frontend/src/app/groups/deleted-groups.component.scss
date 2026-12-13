@@ -1,27 +1,67 @@
 // Layout only — colors, spacing and radii come from _tokens.scss.
+:host {
+  display: block;
+}
+
+.dgroups__page {
+  max-width: 760px;
+  padding: 0 24px 100px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
 .dgroups__head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-3);
+  gap: 12px;
   flex-wrap: wrap;
+  margin: 0 -24px;
+  padding: 12px 20px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+
+  h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+}
+
+.dgroups__note,
+.dgroups__page > p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
 }
 
 .dgroups {
   list-style: none;
-  margin: var(--sp-4) 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 14px;
   display: grid;
-  gap: var(--sp-2);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
 }
 
 .dgroups__row {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: var(--sp-3);
-  padding: var(--sp-3);
-  border-radius: var(--radius-card);
-  background: var(--surface2);
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+
+  &:first-child {
+    border-top: 0;
+  }
 }
 
 .dgroups__text {
@@ -29,5 +69,20 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1;
+}
+
+@media (max-width: 1024px) {
+  .dgroups__head {
+    top: 53px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dgroups__page {
+    padding: 0 12px 100px;
+  }
+  .dgroups__head {
+    margin: 0 -12px;
+    padding: 10px 12px;
+  }
 }

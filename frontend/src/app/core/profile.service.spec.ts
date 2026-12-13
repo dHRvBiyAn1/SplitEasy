@@ -168,7 +168,7 @@ describe('account-owned profile preferences', () => {
     TestBed.resetTestingModule();
     localStorage.setItem('spliteasy.profile', JSON.stringify(alicePrefs));
     localStorage.setItem('spliteasy.theme', 'dark');
-    localStorage.setItem('spliteasy.palette', 'peach');
+    localStorage.setItem('spliteasy.palette', 'indigo');
     boot();
     login(bob);
     expect(profile.prefs()).toMatchObject({
@@ -178,7 +178,7 @@ describe('account-owned profile preferences', () => {
     });
     expect(localStorage.getItem('spliteasy.profile')).toBeNull();
     expect(TestBed.inject(ThemeService).choice()).toBe('dark');
-    expect(TestBed.inject(ThemeService).palette()).toBe('peach');
+    expect(TestBed.inject(ThemeService).palette()).toBe('indigo');
     login(alice);
     expect(profile.prefs().phone).toBe('');
   });

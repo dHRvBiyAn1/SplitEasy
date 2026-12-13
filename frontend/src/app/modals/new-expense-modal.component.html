@@ -1,4 +1,4 @@
-<app-modal-shell [heading]="heading()" [maxWidth]="600" (closed)="close()">
+<app-modal-shell [heading]="heading()" [maxWidth]="500" (closed)="close()">
   <form
     class="mform"
     (input)="freezeCurrencyDefault()"
@@ -13,6 +13,73 @@
         {{ 'newExpenseModal.createAGroup' | t }}
       </button>
     } @else {
+      <div class="mform__field mform__amount">
+        <label class="dc-field-label" for="ne-amt">{{
+          'newExpenseModal.amountCurrency' | t: { currency: currency() }
+        }}</label>
+        <span class="amount"
+          ><span class="amount__cur" aria-hidden="true">{{ currency() }}</span
+          ><input
+            id="ne-amt"
+            class="amount__in"
+            type="text"
+            maxlength="32"
+            [attr.step]="step()"
+            aria-describedby="ne-amount-hint"
+            inputmode="decimal"
+            [formControl]="amount"
+            (input)="tick.update((n) => n + 1)"
+            [placeholder]="display(0)"
+        /></span>
+        <p id="ne-amount-hint" class="mform__hint">
+          {{
+            'newExpenseModal.useADotFor'
+              | t: { currency: currency(), maxAmountMinor: display(maxAmountMinor) }
+          }}
+        </p>
+      </div>
+      <div class="mform__field">
+        <label class="dc-field-label" for="ne-desc">{{ 'common.description' | t }}</label>
+        <input
+          id="ne-desc"
+          class="dc-field"
+          [formControl]="description"
+          [placeholder]="'newExpenseModal.whatWasItFor' | t"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="mform__grid2">
+        <div class="mform__field">
+          <label class="dc-field-label" for="ne-currency">{{ 'common.currency' | t }}</label>
+          <select
+            id="ne-currency"
+            class="dc-field"
+            [value]="currency()"
+            [disabled]="!!editId"
+            (change)="selectCurrency($any($event.target).value)"
+          >
+            @for (code of currencies; track code) {
+              <option [value]="code">{{ code }}</option>
+            }
+          </select>
+          @if (editId) {
+            <p class="mform__hint">
+              {{ 'newExpenseModal.currencyIsFixedFor' | t }}
+            </p>
+          }
+          <p class="mform__hint">
+            {{
+              'newExpenseModal.currencyUsesPrecisionDecimal'
+                | t: { currency: currency(), precision: precision() }
+            }}
+          </p>
+        </div>
+        <div class="mform__field">
+          <label class="dc-field-label" for="ne-date">{{ 'common.date' | t }}</label>
+          <input id="ne-date" class="dc-field" type="date" [formControl]="date" />
+        </div>
+      </div>
       <div class="mform__field">
         <span class="dc-field-label">{{ 'common.group' | t }}</span>
         <div class="chips">
@@ -28,72 +95,6 @@
               {{ g.name }}
             </button>
           }
-        </div>
-      </div>
-
-      <div class="mform__field">
-        <label class="dc-field-label" for="ne-desc">{{ 'common.description' | t }}</label>
-        <input
-          id="ne-desc"
-          class="dc-field"
-          [formControl]="description"
-          [placeholder]="'newExpenseModal.whatWasItFor' | t"
-          autocomplete="off"
-        />
-      </div>
-
-      <div class="mform__field">
-        <label class="dc-field-label" for="ne-currency">{{ 'common.currency' | t }}</label>
-        <select
-          id="ne-currency"
-          class="dc-field"
-          [value]="currency()"
-          [disabled]="!!editId"
-          (change)="selectCurrency($any($event.target).value)"
-        >
-          @for (code of currencies; track code) {
-            <option [value]="code">{{ code }}</option>
-          }
-        </select>
-        @if (editId) {
-          <p class="mform__hint">
-            {{ 'newExpenseModal.currencyIsFixedFor' | t }}
-          </p>
-        }
-        <p class="mform__hint">
-          {{
-            'newExpenseModal.currencyUsesPrecisionDecimal'
-              | t: { currency: currency(), precision: precision() }
-          }}
-        </p>
-      </div>
-      <div class="mform__grid2">
-        <div class="mform__field">
-          <label class="dc-field-label" for="ne-amt">{{
-            'newExpenseModal.amountCurrency' | t: { currency: currency() }
-          }}</label>
-          <input
-            id="ne-amt"
-            class="dc-field"
-            type="text"
-            maxlength="32"
-            [attr.step]="step()"
-            aria-describedby="ne-amount-hint"
-            inputmode="decimal"
-            [formControl]="amount"
-            (input)="tick.update((n) => n + 1)"
-            [placeholder]="display(0)"
-          />
-          <p id="ne-amount-hint" class="mform__hint">
-            {{
-              'newExpenseModal.useADotFor'
-                | t: { currency: currency(), maxAmountMinor: display(maxAmountMinor) }
-            }}
-          </p>
-        </div>
-        <div class="mform__field">
-          <label class="dc-field-label" for="ne-date">{{ 'common.date' | t }}</label>
-          <input id="ne-date" class="dc-field" type="date" [formControl]="date" />
         </div>
       </div>
 

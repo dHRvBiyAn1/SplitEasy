@@ -83,10 +83,19 @@ import { translate } from '../core/i18n/i18n.service';
       display: block;
     }
     section {
-      padding: var(--sp-6);
+      padding: 14px;
+      box-shadow: none;
+      border-radius: var(--radius-card);
+      font-size: 13px;
     }
     h2 {
-      margin-top: 0;
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    p {
+      margin: 0 0 8px;
+      color: var(--ink2);
     }
     ul {
       list-style: none;
@@ -95,8 +104,8 @@ import { translate } from '../core/i18n/i18n.service';
     }
     li {
       border-top: 1px solid var(--line);
-      margin-top: var(--sp-4);
-      padding-top: var(--sp-4);
+      margin-top: 8px;
+      padding-top: 8px;
       display: flex;
       flex-wrap: wrap;
       gap: var(--sp-3);

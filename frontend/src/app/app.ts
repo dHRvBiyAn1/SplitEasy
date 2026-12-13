@@ -18,13 +18,17 @@ import { DashboardService } from './dashboard/dashboard.service';
 import { NotificationService } from './notification/notification.service';
 import { ProfileService } from './core/profile.service';
 import { ThemeService } from './core/theme.service';
-import { RibbonService } from './core/ribbon.service';
+import { SmoothScrollService } from './core/smooth-scroll.service';
 import { ModalsComponent } from './modals/modals.component';
 import { ModalService } from './modals/modal.service';
 import { ModalShellComponent } from './modals/modal-shell.component';
 import { IconComponent } from './shared/icon.component';
-import { GroupArtComponent } from './shared/group-art.component';
 import { MoneyComponent } from './shared/money.component';
+import { IconName } from './shared/icon.component';
+import { ScrollbarComponent } from './shared/scrollbar.component';
+import { avatarTint } from './core/avatar';
+import { GroupType } from './dashboard/dashboard.models';
+import { intlLocale } from './core/i18n/i18n.service';
 import { TranslatePipe } from './core/i18n/translate.pipe';
 
 @Component({
@@ -36,8 +40,8 @@ import { TranslatePipe } from './core/i18n/translate.pipe';
     ModalsComponent,
     ModalShellComponent,
     IconComponent,
-    GroupArtComponent,
     MoneyComponent,
+    ScrollbarComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -50,7 +54,6 @@ export class App {
   private readonly notifications = inject(NotificationService);
   protected readonly unreadCount = this.notifications.unread;
   private readonly theme = inject(ThemeService);
-  private readonly ribbon = inject(RibbonService);
   protected readonly modal = inject(ModalService);
   private readonly router = inject(Router);
   protected readonly user = this.auth.user;
@@ -61,6 +64,14 @@ export class App {
     () => this.dashboard.error() && this.dashboard.data() !== null,
   );
   protected readonly groupsOpen = signal(false);
+  protected readonly dark = this.theme.effectiveDark;
+  protected readonly people = computed(() => this.dashboard.data()?.people ?? []);
+  protected readonly currencyCount = computed(
+    () => new Set((this.dashboard.data()?.totals ?? []).map((t) => t.currency)).size,
+  );
+  protected readonly activeGroupId = computed(
+    () => this.currentUrl().match(/^\/groups\/([^/?#]+)/)?.[1] ?? null,
+  );
   private readonly currentUrl = signal(this.router.url);
   protected readonly isAuthRoute = computed(() =>
     /^\/(login|register|forgot-password|account-action|invitation)(?:[/?#]|$)/.test(
@@ -111,7 +122,8 @@ export class App {
     effect(() => {
       if (this.modal.active()) this.groupsOpen.set(false);
     });
-    afterNextRender(() => this.ribbon.init());
+    const smooth = inject(SmoothScrollService);
+    afterNextRender(() => smooth.init());
   }
   @HostListener('window:focus')
   @HostListener('document:visibilitychange')
@@ -135,6 +147,34 @@ export class App {
     this.groupsOpen.set(false);
     const groupId = this.currentUrl().match(/^\/groups\/([^/?#]+)/)?.[1];
     this.modal.openExpense(groupId);
+  }
+  toggleTheme(): void {
+    this.theme.set(this.dark() ? 'light' : 'dark');
+  }
+  typeIcon(type: GroupType): IconName {
+    return (
+      { TRIP: 'trip', HOME: 'home', DINING: 'dining', EVENT: 'event', OTHER: 'other' } as const
+    )[type];
+  }
+  tint(id: string): { background: string; color: string } {
+    return avatarTint(id);
+  }
+  /** The newest line in a group's conversation, shown under its name like a chat preview. */
+  lastActivity(groupId: string): string | null {
+    const a = this.dashboard.data()?.activity.find((x) => x.groupId === groupId);
+    if (!a) return null;
+    return a.kind === 'PAYMENT'
+      ? `${a.actor.displayName.split(' ')[0]} → ${a.counterparty?.displayName.split(' ')[0] ?? ''}`
+      : `${a.actor.displayName.split(' ')[0]}: ${a.description}`;
+  }
+  lastActivityDate(groupId: string): string {
+    const a = this.dashboard.data()?.activity.find((x) => x.groupId === groupId);
+    return a
+      ? new Date(a.date + 'T00:00:00').toLocaleDateString(intlLocale(), {
+          month: 'short',
+          day: 'numeric',
+        })
+      : '';
   }
   initials(name: string | undefined): string {
     return (name ?? '')
