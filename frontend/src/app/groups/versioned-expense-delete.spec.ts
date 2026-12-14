@@ -57,7 +57,6 @@ describe('versioned expense deletion through the group route', () => {
       participants: [{ user, shareMinor: 1200 }],
     });
     harness.detectChanges();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     (harness.routeNativeElement!.querySelector('.xdetail__del') as HTMLButtonElement).click();
     const deletion = http.expectOne((request) => request.method === 'DELETE');
     expect(deletion.request.urlWithParams).toBe('/api/groups/g/expenses/e?expectedVersion=3');

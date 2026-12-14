@@ -215,9 +215,12 @@ import { translate } from '../core/i18n/i18n.service';
   </section>`,
   styles: `
     .security {
-      padding: var(--sp-6);
+      padding: 14px;
+      box-shadow: none;
+      border-radius: var(--radius-card);
+      font-size: 13px;
       display: grid;
-      gap: var(--sp-4);
+      gap: var(--sp-3);
       min-width: 0;
       overflow-wrap: anywhere;
     }
@@ -229,6 +232,10 @@ import { translate } from '../core/i18n/i18n.service';
     .security h2,
     .security p {
       margin: 0;
+    }
+    .security h2 {
+      font-size: 13px;
+      font-weight: 600;
     }
     .security__badge {
       border-radius: var(--radius-pill);

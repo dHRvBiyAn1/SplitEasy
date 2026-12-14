@@ -1,64 +1,186 @@
+// Threads sub-page (docs/concepts/ui-redesign-v2/threads.html): sticky header, flat boxes, rows.
 :host {
   display: block;
   min-width: 0;
 }
-.analytics-page {
-  max-width: 1000px;
-  margin: auto;
-  padding: var(--sp-7) var(--sp-6) var(--sp-8);
-  display: grid;
-  gap: var(--sp-5);
+.page {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
+.th-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.back {
+  flex: none;
+  color: var(--ink2);
+  font-size: 12px;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.th-id {
+  flex: 1;
+  min-width: 0;
+}
+.th-id h1 {
+  margin: 0;
+  font: 700 17px / 1.2 var(--font-display);
+}
+.th-sub {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 12px;
+}
+.col {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 24px 100px;
+}
+.col > * {
+  min-width: 0;
+}
+.col p {
+  margin: 0;
+}
+.box {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.sec {
+  margin: 8px 0 -4px;
+  color: var(--ink2);
+  font: 600 13px / 1.3 var(--font-ui);
+}
+.write-error {
+  color: var(--neg-strong);
+}
+.retry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pill,
+.pill-row button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.field-row label,
+.stack-form label {
+  display: grid;
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.field-row .dc-field,
+.stack-form .dc-field {
+  width: auto;
+  min-width: 0;
+}
+.stack-form {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 1024px) {
+  .th-head {
+    top: 53px;
+  }
+}
+@media (max-width: 600px) {
+  .th-head {
+    padding: 10px 12px;
+  }
+  .col {
+    padding: 12px 12px 100px;
+  }
+}
+
 .filter {
   display: flex;
   align-items: flex-end;
-  gap: var(--sp-4);
+  gap: 8px;
   flex-wrap: wrap;
 }
 .filter label {
   display: grid;
-  gap: var(--sp-1);
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.filter .dc-field {
+  width: auto;
 }
 .note {
-  color: var(--ink-soft);
-  margin: 0;
+  color: var(--ink2);
+  font-size: 12px;
 }
 .currency {
-  background: var(--surface-raised);
-  border-radius: var(--radius-lg);
-  padding: var(--sp-4) var(--sp-5);
   display: grid;
-  gap: var(--sp-4);
+  gap: 12px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.currency h2 {
+  margin: 0;
+  font: 600 13px / 1.3 var(--font-ui);
 }
 .bars {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--sp-2);
+  gap: 8px;
 }
 .bars li {
   display: grid;
-  grid-template-columns: minmax(6rem, 12rem) 1fr;
+  grid-template-columns: minmax(5rem, 10rem) 1fr;
   align-items: center;
-  gap: var(--sp-3);
+  gap: 12px;
+  font-size: 12px;
 }
 .bar {
   display: block;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  height: 0.75rem;
+  height: 6px;
   overflow: hidden;
+  background: var(--surface2);
+  border-radius: 999px;
 }
 .bar__fill {
   display: block;
   height: 100%;
-  background: var(--owed);
-  border-radius: var(--radius-lg);
+  background: var(--feature);
+  border-radius: 999px;
 }
 .bar__fill--negative {
-  background: var(--owes);
+  background: var(--accent);
 }
 .table-scroll {
   overflow-x: auto;
@@ -66,20 +188,33 @@
 table {
   width: 100%;
   border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 caption {
   text-align: left;
-  color: var(--ink-soft);
-  padding-bottom: var(--sp-2);
+  color: var(--ink2);
+  font-size: 12px;
+  padding-bottom: 6px;
 }
 th,
 td {
   text-align: left;
-  padding: var(--sp-2) var(--sp-3);
+  padding: 8px 10px 8px 0;
+  border-top: 1px solid var(--line);
 }
-td {
-  text-align: right;
+thead th {
+  border-top: 0;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
 }
+th[scope='row'] {
+  font-weight: 500;
+}
+td,
 thead th:not(:first-child) {
   text-align: right;
+  padding-right: 0;
+  padding-left: 10px;
 }

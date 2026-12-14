@@ -115,14 +115,12 @@ describe('expense history and recovery through the group route', () => {
     expect(harness.routeNativeElement!.querySelector('.xdetail__del')).not.toBeNull();
     http.verify();
   });
-  it('deletes recoverably and restores reviewed money once using the displayed version', async () => {
+  it('puts a deleted expense straight back with Undo, at the version recovery lists', async () => {
     await open();
     (harness.routeNativeElement!.querySelector('.xrow') as HTMLButtonElement).click();
     http.expectOne('/api/groups/g/expenses/e').flush(snapshot);
     harness.detectChanges();
-    const confirmation = vi.spyOn(window, 'confirm').mockReturnValue(true);
     (harness.routeNativeElement!.querySelector('.xdetail__del') as HTMLButtonElement).click();
-    expect(confirmation).toHaveBeenCalledWith(expect.stringContaining('Deleted expenses'));
     http
       .expectOne('/api/groups/g/expenses/e?expectedVersion=2')
       .flush(null, { status: 204, statusText: 'No Content' });
@@ -132,6 +130,42 @@ describe('expense history and recovery through the group route', () => {
     harness.detectChanges();
     flushGroup([]);
     harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('.gd__undo')?.textContent).toContain(
+      'Dinner was deleted',
+    );
+    button('Undo')!.click();
+    http
+      .expectOne('/api/groups/g/expenses/deleted')
+      .flush([{ expense: { ...snapshot, version: 3 }, deletedAt: '2026-10-25T14:00:00Z' }]);
+    const restoration = http.expectOne({ method: 'POST', url: '/api/groups/g/expenses/e/restore' });
+    expect(restoration.request.body.expectedVersion).toBe(3);
+    restoration.flush({ ...snapshot, version: 4 });
+    http
+      .expectOne('/api/dashboard')
+      .flush({ groups: [], people: [], settlements: [], activity: [], totals: [] });
+    harness.detectChanges();
+    flushGroup([{ ...summary, version: 4 }]);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.querySelector('.gd__undo')).toBeNull();
+    expect(harness.routeNativeElement!.querySelectorAll('.xrow')).toHaveLength(1);
+    http.verify();
+  });
+  it('deletes recoverably and restores reviewed money once using the displayed version', async () => {
+    await open();
+    (harness.routeNativeElement!.querySelector('.xrow') as HTMLButtonElement).click();
+    http.expectOne('/api/groups/g/expenses/e').flush(snapshot);
+    harness.detectChanges();
+    (harness.routeNativeElement!.querySelector('.xdetail__del') as HTMLButtonElement).click();
+    http
+      .expectOne('/api/groups/g/expenses/e?expectedVersion=2')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    http
+      .expectOne('/api/dashboard')
+      .flush({ groups: [], people: [], settlements: [], activity: [], totals: [] });
+    harness.detectChanges();
+    flushGroup([]);
+    harness.detectChanges();
+    expect(harness.routeNativeElement!.textContent).toContain('Dinner was deleted');
     expect(button('Deleted expenses')).toBeDefined();
     button('Deleted expenses')!.click();
     http

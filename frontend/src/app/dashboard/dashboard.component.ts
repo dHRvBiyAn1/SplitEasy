@@ -1,32 +1,19 @@
-import { GroupArtComponent } from '../shared/group-art.component';
-import { MoneyComponent, formatMoney } from '../shared/money.component';
-import { IconComponent } from '../shared/icon.component';
-import { Component, computed, inject } from '@angular/core';
+import { MoneyComponent } from '../shared/money.component';
+import { IconComponent, IconName } from '../shared/icon.component';
+import { Component, computed, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { ParticipantSummary } from '../groups/participant.models';
 import { avatarTint } from '../core/avatar';
 import { ModalService } from '../modals/modal.service';
-import { ActivityItem, ExpenseCategory, dashboardTotals, groupTotals } from './dashboard.models';
+import { ActivityItem, GroupType, dashboardTotals, groupTotals } from './dashboard.models';
 import { DashboardService } from './dashboard.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { intlLocale, translate } from '../core/i18n/i18n.service';
 
-/** Category / payment → a glyph for the activity + expense rows. */
-const CATEGORY_GLYPH: Record<ExpenseCategory, string> = {
-  FOOD_DRINK: '☕',
-  GROCERIES: '🧺',
-  RENT_HOME: '⌂',
-  UTILITIES: '⚡',
-  TRAVEL: '✈',
-  TRANSPORT: '🚕',
-  FUN: '✦',
-  OTHER: '◆',
-};
-
 @Component({
   selector: 'app-dashboard',
-  imports: [TranslatePipe, RouterLink, GroupArtComponent, MoneyComponent, IconComponent],
+  imports: [TranslatePipe, RouterLink, MoneyComponent, IconComponent],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -35,9 +22,6 @@ export class DashboardComponent {
   private readonly auth = inject(AuthService);
   protected readonly modal = inject(ModalService);
 
-  protected readonly viewerInitials = computed(() =>
-    this.initials(this.auth.user()?.displayName ?? ''),
-  );
   protected readonly data = this.dashboard.data;
   protected readonly loading = this.dashboard.loading;
   protected readonly totals = dashboardTotals;
@@ -54,6 +38,17 @@ export class DashboardComponent {
   retry(): void {
     this.dashboard.revalidate();
   }
+
+  /** Like a chat, the overview opens at the newest activity. */
+  private opened = false;
+  private readonly openAtNewest = effect(() => {
+    if (this.opened || !this.data()) return;
+    this.opened = true;
+    setTimeout(() => {
+      const root = document.documentElement;
+      root.scrollTop = root.scrollHeight;
+    });
+  });
 
   greeting(): string {
     const h = new Date().getHours();
@@ -88,28 +83,30 @@ export class DashboardComponent {
     return avatarTint(id);
   }
 
-  activityGlyph(a: ActivityItem): string {
-    if (a.kind === 'PAYMENT') return '⇄';
-    return CATEGORY_GLYPH[a.category ?? 'OTHER'];
+  /** The feed reads like a conversation: oldest first, one day pill per day. */
+  protected readonly activityDays = computed(() => {
+    const out: { label: string; items: ActivityItem[] }[] = [];
+    for (const a of [...(this.data()?.activity ?? [])].reverse()) {
+      const label = new Date(a.date + 'T00:00:00').toLocaleDateString(intlLocale(), {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short',
+      });
+      const last = out[out.length - 1];
+      if (last?.label === label) last.items.push(a);
+      else out.push({ label, items: [a] });
+    }
+    return out;
+  });
+
+  typeIcon(type: GroupType): IconName {
+    return (
+      { TRIP: 'trip', HOME: 'home', DINING: 'dining', EVENT: 'event', OTHER: 'other' } as const
+    )[type];
   }
 
-  /** Sub-line for an activity row: who paid what, in which group. */
   typeLabel(type: string): string {
     return translate(`groupType.${type}`);
-  }
-
-  activitySub(a: ActivityItem): string {
-    if (a.kind === 'PAYMENT') {
-      return translate('dashboard.groupnameSettlement', { groupName: a.groupName });
-    }
-    const who = this.isMe(a.actor)
-      ? translate('dashboard.you')
-      : this.firstName(a.actor.displayName);
-    return translate('dashboard.whoPaidAmountGroup', {
-      who,
-      amount: formatMoney(a.amountMinor, false, a.currency ?? 'USD'),
-      groupName: a.groupName,
-    });
   }
 
   activityTitle(a: ActivityItem): string {
@@ -123,12 +120,5 @@ export class DashboardComponent {
       return translate('dashboard.payerPaidPayee', { payer, payee });
     }
     return a.description;
-  }
-
-  /** "JUL 2" style short date from an ISO date string. */
-  shortDate(iso: string): string {
-    return new Date(iso + 'T00:00:00')
-      .toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' })
-      .toUpperCase();
   }
 }

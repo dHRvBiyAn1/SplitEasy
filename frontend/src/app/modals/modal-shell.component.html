@@ -18,7 +18,7 @@
         [disabled]="modal.mutationPending()"
         (click)="requestClose()"
       >
-        ✕
+        <app-icon name="close" />
       </button>
     </div>
     @if (modal.mutationPending()) {

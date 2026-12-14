@@ -2,13 +2,13 @@ import { RecurringService } from '../recurring/recurring.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, Subject, Subscription, forkJoin, takeUntil } from 'rxjs';
 import { SessionService } from '../core/auth/session.service';
-import { GroupArtComponent } from '../shared/group-art.component';
+import { IconComponent, IconName } from '../shared/icon.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { ParticipantSummary } from '../groups/participant.models';
 import { BalanceService } from '../balances/balance.service';
-import { PersonBalance, ExpenseCategory } from '../dashboard/dashboard.models';
+import { GroupType, PersonBalance } from '../dashboard/dashboard.models';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { Currency, CURRENCY_EXPONENT } from '../shared/currency';
 import { formatMoney } from '../shared/money.component';
@@ -29,25 +29,15 @@ import { financialRoster, ownedIdentities, viewerIdentity, GroupResponse } from 
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { intlLocale, translate } from '../core/i18n/i18n.service';
 
-const CATEGORY_GLYPH: Record<ExpenseCategory, string> = {
-  FOOD_DRINK: '☕',
-  GROCERIES: '🧺',
-  RENT_HOME: '⌂',
-  UTILITIES: '⚡',
-  TRAVEL: '✈',
-  TRANSPORT: '🚕',
-  FUN: '✦',
-  OTHER: '◆',
-};
-
 interface MonthGroup {
   label: string;
+  iso: string;
   items: ExpenseSummary[];
 }
 
 @Component({
   selector: 'app-group-detail',
-  imports: [TranslatePipe, RouterLink, GroupArtComponent],
+  imports: [TranslatePipe, RouterLink, IconComponent],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
 })
@@ -108,6 +98,8 @@ export class GroupDetailComponent implements OnInit {
   protected readonly restoreError = signal<{ expenseId: string; message: string } | null>(null);
   protected readonly recoveryNeedsReview = signal(false);
   protected readonly recoveryNotice = signal<string | null>(null);
+  /** The last expense this person deleted, offered back as an Undo line. */
+  protected readonly lastDeleted = signal<{ id: string; description: string } | null>(null);
   protected readonly restoringId = signal<string | null>(null);
   protected readonly writePending = computed(() => !!this.deletingId() || !!this.restoringId());
 
@@ -138,16 +130,20 @@ export class GroupDetailComponent implements OnInit {
       }));
   });
 
-  /** Expenses grouped by "MONTH YEAR", newest month first (list already sorted desc). */
+  /** Like a conversation: oldest first, newest at the bottom, one day pill per day. */
   protected readonly months = computed<MonthGroup[]>(() => {
     const out: MonthGroup[] = [];
-    for (const e of this.expenses()) {
-      const label = this.monthLabel(e.spentOn);
+    const ordered = [...this.expenses()].sort(
+      (a, b) =>
+        a.spentOn.localeCompare(b.spentOn) || (a.createdAt ?? '').localeCompare(b.createdAt ?? ''),
+    );
+    for (const e of ordered) {
+      const label = this.dayLabel(e.spentOn);
       const last = out[out.length - 1];
       if (last && last.label === label) {
         last.items.push(e);
       } else {
-        out.push({ label, items: [e] });
+        out.push({ label, iso: e.spentOn, items: [e] });
       }
     }
     return out;
@@ -158,6 +154,7 @@ export class GroupDetailComponent implements OnInit {
       this.clearHistory();
       this.clearRecovery();
       this.recoveryNotice.set(null);
+      this.lastDeleted.set(null);
       this.group.set(null);
       this.myBalances.set([]);
       this.ledgerCurrencies.set([]);
@@ -190,6 +187,7 @@ export class GroupDetailComponent implements OnInit {
       this.clearHistory();
       this.clearRecovery();
       this.recoveryNotice.set(null);
+      this.lastDeleted.set(null);
       this.group.set(null);
       this.myBalances.set([]);
       this.ledgerCurrencies.set([]);
@@ -241,6 +239,7 @@ export class GroupDetailComponent implements OnInit {
         this.ledgerCurrencies.set(res.ledger.balances.map((balance) => balance.currency ?? 'USD'));
         this.expenses.set(res.expenses);
         this.loading.set(false);
+        this.openAtNewest();
         this.detailCache.clear();
         const selected = res.expenses.find((e) => e.id === this.expandedId());
         if (selected && !this.detailError()) {
@@ -258,6 +257,7 @@ export class GroupDetailComponent implements OnInit {
           this.clearHistory();
           this.clearRecovery();
           this.recoveryNotice.set(null);
+          this.lastDeleted.set(null);
           this.group.set(null);
           this.myBalances.set([]);
           this.ledgerCurrencies.set([]);
@@ -446,11 +446,6 @@ export class GroupDetailComponent implements OnInit {
       });
       return;
     }
-    if (
-      !confirm(translate('groupDetail.deleteDescriptionYouCan', { description: e.description }))
-    ) {
-      return;
-    }
     this.deleteError.set(null);
     this.deletingId.set(e.id);
     this.scoped(this.expensesApi.deleteExpense(this.groupId, e.id, e.version)).subscribe({
@@ -458,6 +453,7 @@ export class GroupDetailComponent implements OnInit {
         this.expandedId.set(null);
         this.detail.set(null);
         this.deletingId.set(null);
+        this.lastDeleted.set({ id: e.id, description: e.description });
         this.dashboard.refresh(); // effect() re-pulls this group's expenses + balances
       },
       error: (err) => {
@@ -468,6 +464,39 @@ export class GroupDetailComponent implements OnInit {
         });
       },
     });
+  }
+
+  /** Deleting is recoverable, so it asks for no confirmation; this puts the expense straight back. */
+  undoDelete(): void {
+    const gone = this.lastDeleted();
+    if (!gone || this.writePending() || this.loading()) return;
+    this.scoped(this.expensesApi.listDeleted(this.groupId)).subscribe({
+      next: (deleted) => {
+        const entry = deleted.find((d) => d.expense.id === gone.id);
+        this.lastDeleted.set(null);
+        if (entry) this.restoreExpense(entry.expense);
+      },
+      error: () => {
+        this.lastDeleted.set(null);
+        this.recoveryOpen.set(true);
+        this.loadDeleted();
+      },
+    });
+  }
+
+  /** Like a chat, a group opens at its newest message; later refreshes keep the reader's place. */
+  private openedGroup = '';
+  private openAtNewest(): void {
+    if (this.openedGroup === this.groupId) return;
+    this.openedGroup = this.groupId;
+    setTimeout(() => {
+      const root = document.documentElement;
+      root.scrollTop = root.scrollHeight;
+    });
+  }
+
+  paidByMe(e: ExpenseSummary): boolean {
+    return this.isOwned(e.paidBy.id);
   }
 
   private clearRecovery(): void {
@@ -721,10 +750,6 @@ export class GroupDetailComponent implements OnInit {
       : translate('groupDetail.youOweName', { name });
   }
 
-  categoryGlyph(c: ExpenseCategory): string {
-    return CATEGORY_GLYPH[c] ?? '◆';
-  }
-
   paidSub(e: ExpenseSummary): string {
     const who = this.isOwned(e.paidBy.id)
       ? translate('dashboard.you')
@@ -743,10 +768,18 @@ export class GroupDetailComponent implements OnInit {
     return translate('groupDetail.notInvolved');
   }
 
-  private monthLabel(iso: string): string {
-    return new Date(iso + 'T00:00:00')
-      .toLocaleDateString(intlLocale(), { month: 'long', year: 'numeric' })
-      .toUpperCase();
+  private dayLabel(iso: string): string {
+    return new Date(iso + 'T00:00:00').toLocaleDateString(intlLocale(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+    });
+  }
+
+  typeIcon(type: GroupType): IconName {
+    return (
+      { TRIP: 'trip', HOME: 'home', DINING: 'dining', EVENT: 'event', OTHER: 'other' } as const
+    )[type];
   }
 
   fullDate(iso: string): string {
@@ -755,15 +788,5 @@ export class GroupDetailComponent implements OnInit {
       day: 'numeric',
       year: 'numeric',
     });
-  }
-
-  dayNum(iso: string): string {
-    return String(new Date(iso + 'T00:00:00').getDate());
-  }
-
-  dayMon(iso: string): string {
-    return new Date(iso + 'T00:00:00')
-      .toLocaleDateString(intlLocale(), { month: 'short' })
-      .toUpperCase();
   }
 }

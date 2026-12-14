@@ -1,5 +1,7 @@
 <div class="profile">
-  <h1 class="profile__title">{{ 'common.profile' | t }}</h1>
+  <header class="th-head">
+    <h1 class="profile__title">{{ 'common.profile' | t }}</h1>
+  </header>
 
   @if (loading()) {
     <p role="status">{{ 'profile.loadingProfile' | t }}</p>

@@ -1,28 +1,32 @@
+<header class="th-head">
+  @if (id) {
+    <span class="dc-avatar th-head__av" aria-hidden="true">{{
+      (detail()?.displayName ?? '?').charAt(0).toUpperCase()
+    }}</span>
+  }
+  <div class="th-head__id">
+    <h1 id="friends-heading">
+      {{
+        detail()?.displayName ?? (id ? ('friends.friendDetails' | t) : ('friends.yourFriends' | t))
+      }}
+    </h1>
+    <p class="eyebrow">{{ 'friends.yourPrivateDirectory' | t }}</p>
+  </div>
+  @if (!id && !adding()) {
+    <button
+      class="dc-btn-accent"
+      type="button"
+      [disabled]="saving() || deleting() || needsReview() || !!removing()"
+      (click)="startAdd()"
+    >
+      {{ 'friends.addFriend' | t }}
+    </button>
+  }
+</header>
 <section class="friends-page" aria-labelledby="friends-heading">
   @if (id) {
-    <a routerLink="/friends">{{ 'friends.allSavedFriends' | t }}</a>
+    <a class="back" routerLink="/friends">{{ 'friends.allSavedFriends' | t }}</a>
   }
-  <header class="page-heading">
-    <div>
-      <p class="eyebrow">{{ 'friends.yourPrivateDirectory' | t }}</p>
-      <h1 id="friends-heading">
-        {{
-          detail()?.displayName ??
-            (id ? ('friends.friendDetails' | t) : ('friends.yourFriends' | t))
-        }}
-      </h1>
-    </div>
-    @if (!id && !adding()) {
-      <button
-        class="dc-btn-accent"
-        type="button"
-        [disabled]="saving() || deleting() || needsReview() || !!removing()"
-        (click)="startAdd()"
-      >
-        {{ 'friends.addFriend' | t }}
-      </button>
-    }
-  </header>
   <div class="scope-note">
     <p>
       {{ 'friends.balancesCoverCurrentShared' | t }}
@@ -158,10 +162,15 @@
   }
   <div class="friend-grid">
     @for (friend of friends(); track friend.id) {
-      <article class="friend-panel">
-        <h2>
-          <a [routerLink]="['/friends', friend.id]">{{ friend.displayName }}</a>
-        </h2>
+      <article class="friend-panel friend-card">
+        <div class="friend-card__head">
+          <span class="dc-avatar" aria-hidden="true">{{
+            friend.displayName.charAt(0).toUpperCase()
+          }}</span>
+          <h2>
+            <a [routerLink]="['/friends', friend.id]">{{ friend.displayName }}</a>
+          </h2>
+        </div>
         <p>{{ status(friend) }}</p>
         <div class="balances">
           @for (balance of friend.balances; track balance.currency) {
@@ -186,7 +195,7 @@
     }
   </div>
   @if (detail(); as friend) {
-    <div class="friend-panel totals">
+    <div class="friend-panel totals dark">
       <h2>{{ 'friends.currentTotalsByCurrency' | t }}</h2>
       <p>{{ status(friend) }}</p>
       <div class="balances">
