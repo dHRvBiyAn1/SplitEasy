@@ -117,5 +117,22 @@ export const routes: Routes = [
 
   // --- p07-p01 routes (insert below; parallel batch plan rule 3) ---
 
+  // --- h07 routes (insert below; parallel batch plan rule 3) ---
+
+  // --- ui10 routes (insert below; parallel batch plan rule 3) ---
+  {
+    path: 'search',
+    canActivate: [authGuard],
+    loadComponent: () => import('./search/search.component').then((m) => m.SearchComponent),
+  },
+
+  // --- p04-p05 routes (insert below; parallel batch plan rule 3) ---
+  {
+    path: 'analytics',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./analytics/analytics.component').then((m) => m.AnalyticsComponent),
+  },
+
   { path: '**', redirectTo: 'dashboard' },
 ];

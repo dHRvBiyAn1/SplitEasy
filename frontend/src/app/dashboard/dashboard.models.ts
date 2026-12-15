@@ -113,3 +113,8 @@ export function groupTotals(g: DashboardGroup): GroupCurrencyTotals[] {
     ]
   );
 }
+
+/** A group's net per currency, shaped for `<app-money-list>`. */
+export function groupNets(g: DashboardGroup): { currency: Currency; minor: number }[] {
+  return groupTotals(g).map((t) => ({ currency: t.currency, minor: t.netMinor }));
+}

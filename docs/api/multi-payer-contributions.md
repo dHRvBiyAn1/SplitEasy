@@ -48,5 +48,4 @@ having paid everything (still zero-sum, wrong attribution), so roll back with a 
 The dashboard activity feed's `viewerDeltaMinor` is the viewer's contributions minus their share,
 and the history CSV export's `paid_minor` is each person's contribution (one row per person,
 `net_minor = paid_minor - owed_minor`); both are identical to before for single-payer expenses.
-Friend-scope history also matches contributors. Known follow-up: refunds credit the primary payer
-(B01).
+Friend-scope history also matches contributors.

@@ -4,7 +4,7 @@ C01 stores currency identity with every expense and payment. Supported codes are
 
 ## Financial interface
 
-New clients send `X-Ledger-Version: 2` on financial requests. Expense/payment writes use explicit `currency` and positive integer `amountMinor`, capped at 1,000,000,000,000 minor units. Fractional JSON tokens, missing denomination with minor units, unsupported codes, conflicting amount fields and out-of-range values return400. Expense PUT cannot change currency; create a separate expense instead. Version and former-participant guards still apply.
+New clients send `X-Ledger-Version: 2` on financial requests. Expense/payment writes use explicit `currency` and positive integer `amountMinor`, capped at 1,000,000,000,000 minor units. Fractional JSON tokens, missing denomination with minor units, unsupported codes, conflicting amount fields and out-of-range values return400. Expense PUT (group and personal-ledger mirror) may change the currency: send the new `currency` with `amountMinor` and every split/contribution in the new currency's minor units, plus `X-Ledger-Version: 2` and `expectedVersion`. The expense is fully recomputed and its balances move from the old currency to the new one; the revision records before/after currencies and the `EXPENSE_REPLACED` event carries the new amount and currency. Version and former-participant guards still apply.
 
 Responses carry `currency` with `amountMinor`, `shareMinor`, `viewerDeltaMinor` or `netMinor`. A zero share remains a participant. UNEQUAL and ADJUSTMENTS values use the transaction minor unit; percentages remain basis points (100%=10,000), and weights remain positive integers. The existing deterministic payer/UUID remainder rule conserves each expense exactly.
 
@@ -28,7 +28,7 @@ Before non-USD writes are enabled:
 
 1. Back up and rehearse populated V13→V14→V15 with original USD expenses, shares, payments, preferences and create receipts.
 2. Stop/drain every old backend and financial writer. Verify the new binary/schema on all instances. Old binaries' aggregate queries cannot read mixed denominations safely; additive defaults do not make a mixed fleet safe.
-3. Deploy the new client, verify its header and explicit amounts, and exercise USD+JPY separation, KWD precision, one-currency settlement, immutable expense currency, departure, retries and preference changes.
+3. Deploy the new client, verify its header and explicit amounts, and exercise USD+JPY separation, KWD precision, one-currency settlement, expense currency change on edit, departure, retries and preference changes.
 4. Retain compatibility aliases until deployed-client verification supports a separately reviewed retirement release. C01 does not retire them.
 
 After any non-USD money is stored, use a forward fix. An old binary is an unsafe rollback even though it can open the additive schema. Keep V15 applied. A reviewed pre-cutover restore must reconcile every subsequent financial write; dropping currency columns or deleting rows to force settlement is not a rollback. A03 and earlier version/enum/auth rollback limits also remain applicable. This change performs no production deployment or external setup.

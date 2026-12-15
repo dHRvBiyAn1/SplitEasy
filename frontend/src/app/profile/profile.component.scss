@@ -1,237 +1,382 @@
+// Threads profile: header card, then grouped settings cards, one 720px column.
 .profile {
   max-width: 720px;
-  margin: 0 auto;
-  padding: 26px 30px 54px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  animation: dc-fade-up 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 24px 24px 100px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+
+  > p {
+    margin: 0;
+  }
 }
 
-.profile__title {
-  margin: 0 0 4px;
-  font-size: 44px;
-  line-height: 1.05;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.pcard {
-  padding: 24px 26px;
+.plink {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+// ── Header card ──────────────────────────────────────────────────────────────
+.phead {
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-radius: 18px;
 }
 
-.pcard__head {
+.phead__band {
+  height: 4px;
+  background: var(--accent);
+}
+
+.phead__in {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
+  padding: 18px;
 }
 
-.pcard__avatar {
-  width: 60px;
-  height: 60px;
-  font-size: 20px;
+.phead__avatar {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+  flex: none;
 }
 
-.pcard__id {
+.phead__id {
   flex: 1;
-  min-width: 0;
+  min-width: 160px;
 }
 
-.pcard__name {
+.phead__name {
   margin: 0;
-  font-size: 26px;
-  line-height: 1.1;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.pcard__since {
-  margin: 4px 0 0;
+.phead__sub {
+  margin: 2px 0 0;
   font-size: 13px;
-  color: var(--ink3);
+  color: var(--ink2);
+}
+
+.phead__name,
+.phead__sub {
+  overflow-wrap: anywhere;
 }
 
 .pcard__edit {
   flex-shrink: 0;
+  height: 36px;
+  font-size: 13px;
+  margin-left: auto;
 }
 
-.pcard__rows {
-  margin: 22px 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+// ── Settings cards ───────────────────────────────────────────────────────────
+.pgrp {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent 70%);
+    pointer-events: none;
+  }
+
+  > :first-child.prow {
+    border-top: 0;
+  }
 }
 
-.prow2 {
+.pgrp--pad {
+  padding: 16px;
   display: grid;
-  grid-template-columns: 120px 1fr;
+  gap: 10px;
+
+  p {
+    margin: 0;
+    font-size: 13px;
+  }
+}
+
+.pgrp__title {
+  margin: 0;
+  padding: 14px 16px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+
+.pgrp--danger {
+  --danger: var(--neg-strong, var(--owes));
+
+  > .prow,
+  > .prow .prow__ic {
+    color: var(--danger);
+  }
+
+  > .prow .prow__ic {
+    background: color-mix(in srgb, var(--owes) 14%, transparent);
+  }
+}
+
+// Language select reads as a value, not a form field.
+.psel {
+  max-width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink2);
+  font: 400 13px var(--font-ui);
+  text-align: right;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
+// ── Theme segmented control with a sliding highlight ─────────────────────────
+.seg {
+  --i: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+
+  button {
+    position: relative;
+    z-index: 1;
+    min-height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--ink2);
+    font: 500 12px var(--font-ui);
+    cursor: pointer;
+    transition: color 0.25s;
+
+    &[aria-pressed='true'] {
+      color: var(--on-feature);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.seg__blob {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 3);
+  border-radius: 999px;
+  background: var(--feature);
+  transform: translateX(calc(var(--i) * 100%));
+  transition: transform 0.3s cubic-bezier(0.34, 1.3, 0.5, 1);
+}
+
+// ── Palette options ──────────────────────────────────────────────────────────
+.themes {
+  display: grid;
+  gap: 8px;
+}
+
+.theme-option {
+  display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: 500 13px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
 
-  dt {
-    margin: 0;
+  &[aria-pressed='true'] {
+    background: var(--surface2);
+    border-color: var(--accent-text);
   }
 
-  dd {
-    margin: 0;
-    font-size: 15px;
-    color: var(--ink);
+  &[data-palette-option='plum'] {
+    --swatch-1: var(--palette-plum-soft);
+    --swatch-2: var(--palette-plum);
+    --swatch-3: var(--palette-plum-warm);
   }
+
+  &[data-palette-option='aqua'] {
+    --swatch-1: var(--palette-aqua-soft);
+    --swatch-2: var(--palette-aqua);
+    --swatch-3: var(--palette-aqua-warm);
+  }
+
+  &[data-palette-option='indigo'] {
+    --swatch-1: var(--palette-indigo-soft);
+    --swatch-2: var(--palette-indigo);
+    --swatch-3: var(--palette-indigo-warm);
+  }
+}
+
+.theme-swatches {
+  display: flex;
+  flex: none;
+  height: 24px;
+  border-radius: 8px;
+  overflow: hidden;
+
+  i {
+    width: 16px;
+    background: var(--swatch-1);
+
+    &:nth-child(2) {
+      background: var(--swatch-2);
+    }
+
+    &:nth-child(3) {
+      background: var(--swatch-3);
+    }
+  }
+}
+
+.theme-check {
+  margin-left: auto;
+  color: var(--accent-text);
+  font-weight: 700;
 }
 
 // ── Edit form ────────────────────────────────────────────────────────────────
 .pform {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  padding: 0 18px 18px;
 }
 
 .pfield {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .pform__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 10px;
-  padding-top: 4px;
+  gap: 8px;
 }
 
 .swatches {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .swatch {
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: 2px solid transparent;
   outline-offset: 2px;
   cursor: pointer;
   padding: 0;
-  transition:
-    transform 0.14s ease,
-    box-shadow 0.14s ease;
-
-  &:hover {
-    transform: scale(1.08);
-  }
 
   &--on {
     border-color: var(--ink);
-    box-shadow: 0 0 0 2px var(--surface) inset;
+    box-shadow: 0 0 0 3px var(--surface) inset;
   }
 }
 
-// ── Appearance ───────────────────────────────────────────────────────────────
-.pappearance {
+.chips {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.pappearance__title {
-  margin: 0;
-  font-size: 18px;
+.chip {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
   font-family: var(--font-ui);
-  font-weight: 700;
-}
-
-.pappearance__sub {
-  margin: 4px 0 0;
   font-size: 13px;
-  color: var(--ink3);
+  cursor: pointer;
+
+  &--on {
+    background: var(--feature);
+    color: var(--on-feature);
+    border-color: transparent;
+  }
 }
 
-.pappearance__seg {
-  max-width: 360px;
+.profile__note {
+  padding: 0 4px;
+  font-size: 12px;
+  color: var(--ink2);
 }
 
-.profile__signout {
-  align-self: flex-start;
+@media (prefers-reduced-motion: reduce) {
+  .seg__blob,
+  .seg button {
+    transition: none;
+  }
 }
 
 @media (max-width: 640px) {
   .profile {
-    padding: 18px 16px 44px;
+    padding: 12px 12px 100px;
   }
 
-  .prow2 {
-    grid-template-columns: 1fr;
-    gap: 2px;
-  }
-}
-
-// Currency chips (the .chip class is scoped to the modal components, so restate it here).
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  padding: 9px 15px;
-  border: 1px solid var(--line2);
-  background: var(--surface);
-  color: var(--ink2);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    color 0.14s ease,
-    border-color 0.14s ease,
-    background-color 0.14s ease;
-
-  &:hover {
-    color: var(--ink);
-    border-color: var(--ink3);
+  .phead__in {
+    gap: 12px;
+    padding: 14px;
   }
 
-  &--on {
-    color: var(--accent-text);
-    border-color: var(--accent);
-    background: var(--accent-soft);
+  .phead__avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 18px;
   }
-}
 
-.profile {
-  max-width: 800px;
-  padding-top: var(--sp-8);
-}
-.profile__title {
-  font-weight: 900;
-}
-.pcard__name,
-.pcard__since,
-.prow2 dd {
-  overflow-wrap: anywhere;
-}
-.pcard__head {
-  flex-wrap: wrap;
-}
-.pcard__id {
-  min-width: 150px;
-}
-.pcard h2 {
-  margin-top: 0;
-}
-.profile__note {
-  font-size: 12px;
-  color: var(--ink2);
-  margin: 0;
-}
-.chip {
-  border-radius: var(--radius-pill);
-  min-height: 44px;
-}
-.swatch {
-  width: 44px;
-  height: 44px;
-}
-.swatches {
-  flex-wrap: wrap;
+  .seg button {
+    padding: 0 9px;
+  }
 }

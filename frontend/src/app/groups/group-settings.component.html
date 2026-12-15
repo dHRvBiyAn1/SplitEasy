@@ -171,7 +171,7 @@
                   class="dc-amount"
                   [class.dc-amount--owed]="balance.netMinor > 0"
                   [class.dc-amount--owes]="balance.netMinor < 0"
-                  >{{ display(balance.netMinor, balance.currency, true) }}</span
+                  >{{ wordedBalance(m.id, balance.netMinor, balance.currency) }}</span
                 >
               }
             } @else if (obligationsOf(m.id).length) {

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplitEasy, Wallet preview</title>
+<meta name="description" content="SplitEasy redesign preview: every group is a card in your wallet.">
+<meta name="theme-color" content="#F1F0EC">
+<script>(() => { let p; try { p = localStorage.getItem('se-v2-palette'); } catch {} document.documentElement.dataset.palette = ['aqua', 'plum', 'indigo'].includes(p) ? p : 'indigo'; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400..700&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="palettes.css">
+<style>
+/* Wallet: groups are cards. The chosen card sits on top; the others tuck in beneath it, showing only their name and balance. */
+:root{--font:'DM Sans',system-ui,sans-serif;--display:'Sora',system-ui,sans-serif;--card-h:224px;--peek:62px}
+h1,h2,h3{font-family:var(--display)}
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--c60) 86%,transparent);backdrop-filter:blur(14px)}
+.top-in{max-width:1180px;margin:0 auto;height:60px;padding:0 24px;display:flex;align-items:center;gap:16px}
+.logo{display:flex;align-items:center;gap:9px;font:600 16px var(--display);letter-spacing:-.02em;text-decoration:none;min-height:40px}
+.logo i{width:24px;height:14px;background:radial-gradient(circle at 7px 7px,var(--c30) 6.6px,transparent 7px),radial-gradient(circle at 17px 7px,var(--c10) 6.6px,transparent 7px)}
+.nav{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--tint)}
+.nav a{height:30px;display:flex;align-items:center;padding:0 14px;border-radius:999px;font-size:13px;font-weight:500;color:var(--ink-2);text-decoration:none;transition:color .2s,background .2s}
+.nav a[aria-current]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.tools{margin-left:auto;display:flex;gap:6px;align-items:center}
+.ib{border-radius:999px}
+.lang{height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;cursor:pointer}
+.me{display:grid;place-items:center;border-radius:50%;text-decoration:none}.me .av{--s:32px}
+.tt .moon{display:none}[data-theme=dark] .tt .moon{display:block}[data-theme=dark] .tt .sun{display:none}
+
+main{max-width:1180px;margin:0 auto;padding:16px 24px 110px}
+.layout{display:grid;grid-template-columns:380px minmax(0,1fr);gap:32px;align-items:start}
+.layout.solo{grid-template-columns:minmax(0,760px);justify-content:center}
+.wallet{position:sticky;top:76px;display:flex;flex-direction:column}
+.wallet h2{font:600 13px var(--font);color:var(--ink-2);margin:0 4px 10px}
+.card{position:relative;height:var(--card-h);border-radius:20px;padding:18px 20px;background:var(--c30);color:var(--on30);text-decoration:none;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;view-transition-name:var(--vt);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 18px 34px -24px rgba(0,0,0,.7);transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
+.card+.card{margin-top:12px}
+.card+.card+.card{margin-top:calc(var(--peek) - var(--card-h))}
+.card:not([aria-current]):hover{transform:translateY(-6px)}
+.card::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(135deg,rgba(255,255,255,.10),transparent 45%),radial-gradient(240px circle at 100% 0,color-mix(in srgb,var(--c10) 26%,transparent),transparent 70%)}
+.card .wm{position:absolute;right:-18px;bottom:-26px;z-index:-1;color:rgba(255,255,255,.06)}
+.card .wm .i{width:150px;height:150px;stroke-width:1.2}
+.card[aria-current]{box-shadow:0 0 0 2px var(--c10),0 24px 40px -24px rgba(0,0,0,.8)}
+.c-top{display:flex;align-items:center;gap:10px;height:26px}
+.c-ic{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+.c-ic .i{width:16px;height:16px}
+.c-top b{font:600 15px var(--display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-top .net{margin-left:auto;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .owed{color:var(--owed-on30)}.card .owes{color:var(--owes-on30)}
+.c-mid{margin-top:auto}
+.c-mid small{display:block;font-size:12px;color:var(--on30-2)}
+.c-mid strong{display:block;font:600 34px/1.1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.c-bot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--on30-2)}
+.c-bot>span:last-child{text-align:right}
+.c-bot .stack .av{--s:24px;box-shadow:0 0 0 2px var(--c30)}
+.chip-line{display:flex;gap:6px;flex-wrap:wrap}
+.chip-line span{padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+::view-transition-group(*){animation-duration:.5s;animation-timing-function:cubic-bezier(.2,.9,.2,1)}
+
+.detail{min-width:0;display:grid;gap:18px}
+.dhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:22px}
+.dhead h1{font-size:clamp(1.5rem,1.2rem + 1vw,2rem);font-weight:600;letter-spacing:-.03em}
+.dhead p{margin:4px 0 0;color:var(--ink-2);font-size:14px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border-radius:999px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.panel h2{font:600 14px var(--font);margin-bottom:6px}
+.p-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.p-h a{font-size:13px;color:var(--ink-2);text-decoration:none}.p-h a:hover{color:var(--c10-ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 16px}
+.stat span{display:block;font-size:12px;color:var(--ink-2)}
+.stat b{font:600 22px var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.rows li:first-child{border-top:0}
+.rows .av{--s:32px}.rows small{display:block;color:var(--ink-2);font-size:12px}
+.rows .num{font-weight:600;text-align:right}
+.rows .btn{height:30px;padding:0 11px;font-size:13px}
+.ppl{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;padding:4px 0}
+.ppl a{display:grid;justify-items:center;align-content:start;gap:3px;min-width:66px;text-decoration:none;font-size:12px;text-align:center}
+.ppl .av{--s:42px;transition:transform .3s cubic-bezier(.34,1.5,.64,1)}.ppl a:hover .av{transform:translateY(-2px)}
+.ppl b{font-weight:600;font-size:12px}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+.feed li:first-child{border-top:0}
+.feed .av{--s:26px}.feed p{margin:0}.feed small{display:block;color:var(--ink-2);font-size:12px}
+.feed .num{font-weight:600;text-align:right}
+.feed li.day{display:block;border:0;padding:14px 0 4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.xrow>button{width:100%;display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:10px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;font-size:14px}
+.xrow:first-child>button{border-top:0}
+.gic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--tint-ink)}.gic .i{width:16px;height:16px}
+.xt b{display:block;font-weight:600}.xt small,.xr small{display:block;color:var(--ink-2);font-size:12px}
+.xr{text-align:right}.xr b{font-variant-numeric:tabular-nums}
+.tag{font-size:11px;font-weight:600;color:var(--c10-ink);margin-left:6px}
+.xrow .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}
+.xrow[data-open] .more{grid-template-rows:1fr}.xrow .more>div{overflow:hidden}
+.shares{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px 46px}
+.shares span{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px 3px 3px;border-radius:999px;background:var(--tint)}
+.shares .av{--s:20px}
+.dv{display:grid;grid-template-columns:64px 1fr 96px;gap:10px;align-items:center;padding:6px 0;font-size:13px}
+.trk{position:relative;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.trk i{position:absolute;top:0;bottom:0;border-radius:4px;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+.trk i.pos{left:50%;background:var(--owed);transform-origin:left}.trk i.neg{right:50%;background:var(--owes);transform-origin:right}
+@keyframes grow{from{transform:scaleX(0)}}
+.dv .num{text-align:right;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px}
+.seg button[aria-checked=true]{background:var(--c30);color:var(--on30);border-color:transparent}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;font-size:14px;cursor:pointer;border-top:1px solid var(--line)}
+.sw input{appearance:none;width:36px;height:21px;border-radius:11px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none;transition:background .25s}
+.sw input::after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;transition:translate .35s cubic-bezier(.34,1.5,.64,1)}
+.sw input:checked{background:var(--c30)}[data-theme=dark] .sw input:checked{background:var(--c10-ink)}.sw input:checked::after{translate:15px 0}
+.empty{color:var(--ink-2);font-size:14px;margin:6px 0}
+.auth{display:grid;grid-template-columns:380px minmax(0,420px);gap:40px;justify-content:center;align-items:center;min-height:calc(100vh - 160px)}
+.tabbar{display:none}
+.pal{left:auto;right:16px;bottom:16px}
+/* scrollbar: a hairline; the thumb is a small card that tilts while you move */
+.sbar{right:8px;top:76px;bottom:16px;width:10px}
+.sbar::before{content:"";position:absolute;left:4.5px;top:0;bottom:0;width:1px;background:var(--line)}
+.sbar-thumb{width:10px;height:16px;border-radius:3px;background:var(--c30);box-shadow:inset 0 3px 0 var(--c10);rotate:calc(var(--v,0) * 18deg);transition:rotate .25s}
+[data-route=login] :is(.nav,.tools .me,.tabbar){display:none!important}
+@media (max-width:980px){.layout{grid-template-columns:1fr}.wallet{position:static}.auth{grid-template-columns:1fr}}
+@media (max-width:760px){
+  :root{--card-h:200px;--peek:52px}
+  .top-in{padding:0 14px}.nav,.tools .me{display:none}
+  main{padding:10px 14px 150px}
+  .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;justify-content:space-around;align-items:center;height:64px;padding:0 6px env(safe-area-inset-bottom);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .tabbar a{display:grid;place-items:center;width:52px;height:48px;border-radius:14px;color:var(--ink-2);text-decoration:none}
+  .tabbar a[aria-current]{color:var(--tint-ink);background:var(--tint)}
+  .tabbar .add{width:48px;height:48px;border-radius:50%;border:0;background:var(--c10);color:var(--on10);display:grid;place-items:center;cursor:pointer}
+  .pal{left:10px;right:10px;bottom:74px;justify-content:space-between}
+  .rows li{grid-template-columns:auto 1fr auto}.rows .btn{grid-column:2/4;justify-self:end}
+  .c-bot>span:last-child{display:none}
+  .sbar{bottom:76px}#toasts{bottom:130px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#view" data-i18n="common.skip">Skip to content</a>
+<header class="top"><div class="top-in">
+  <a class="logo" href="#/dashboard"><i aria-hidden="true"></i>SplitEasy</a>
+  <nav class="nav" data-i18n-label="nav.main" aria-label="Main">
+    <a href="#/dashboard" data-r="dashboard" data-i18n="nav.groups">Groups</a>
+    <a href="#/friends" data-r="friends" data-i18n="nav.friends">Friends</a>
+    <a href="#/activity" data-r="activity" data-i18n="nav.activity">Activity</a>
+  </nav>
+  <div class="tools">
+    <button class="ib" data-open="dlg-cmd" data-i18n-label="nav.search"><span data-icon="search"></span></button>
+    <div class="rel">
+      <button class="lang" aria-haspopup="menu" aria-expanded="false" aria-controls="m-lang" data-i18n-label="lang.label"><span data-icon="globe"></span><span data-lang-current="code">EN</span></button>
+      <div class="menu" id="m-lang" role="menu" hidden>
+        <button role="menuitemradio" data-lang="en" lang="en">English <small>EN</small></button>
+        <button role="menuitemradio" data-lang="hi" lang="hi">हिन्दी <small>HI</small></button>
+        <button role="menuitemradio" data-lang="es" lang="es">Español <small>ES</small></button>
+        <button role="menuitemradio" data-lang="fr" lang="fr">Français <small>FR</small></button>
+      </div>
+    </div>
+    <button class="ib tt" data-theme-toggle><span class="sun" data-icon="sun"></span><span class="moon" data-icon="moon"></span></button>
+    <div class="rel">
+      <button class="ib" aria-haspopup="menu" aria-expanded="false" aria-controls="m-notif" data-i18n-label="nav.notifications"><span data-icon="bell"></span><span class="badge" id="badge"></span></button>
+      <div class="menu notif" id="m-notif" role="menu" hidden></div>
+    </div>
+    <a class="me" href="#/profile" data-r="profile" data-i18n-label="nav.profile"><span class="av" style="--h:162" aria-hidden="true">MR</span></a>
+  </div>
+</div></header>
+<main id="view" tabindex="-1"></main>
+<nav class="tabbar" data-i18n-label="nav.main" aria-label="Main">
+  <a href="#/dashboard" data-r="dashboard" data-i18n-label="nav.groups"><span data-icon="wallet"></span></a>
+  <a href="#/friends" data-r="friends" data-i18n-label="nav.friends"><span data-icon="users"></span></a>
+  <button class="add" data-action="expense" data-i18n-label="nav.add"><span data-icon="plus"></span></button>
+  <a href="#/activity" data-r="activity" data-i18n-label="nav.activity"><span data-icon="pulse"></span></a>
+  <a href="#/profile" data-r="profile" data-i18n-label="nav.profile"><span data-icon="user"></span></a>
+</nav>
+
+<script src="shared.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script src="kit.js"></script>
+<script>
+(() => {
+  const { t, money, esc, icon } = SE, { av, signed, actText, mine } = Kit;
+  const sgn = (v, c) => `<span class="${v > 0 ? 'owed' : v < 0 ? 'owes' : ''}">${v ? (v > 0 ? '+' : '−') + money(Math.abs(v), c) : esc(t('dash.allSquare'))}</span>`;
+  const spent = (gid) => SE.expenses.filter((e) => e.g === gid).reduce((a, e) => a + e.amt, 0);
+
+  const allCard = (on) => { const tot = SE.totals(), n = tot[0].owed - tot[0].owe;
+    return `<a class="card" href="#/dashboard" style="--vt:card-all" ${on ? 'aria-current="page"' : ''}><span class="wm" aria-hidden="true">${icon('wallet')}</span>
+      <span class="c-top"><span class="c-ic">${icon('wallet')}</span><b>${esc(t('nav.overview'))}</b></span>
+      <span class="c-mid"><small>${esc(n >= 0 ? t('dash.owed') : t('dash.owe'))}</small><strong class="${n >= 0 ? 'owed' : 'owes'}">${money(Math.abs(n), tot[0].currency)}</strong></span>
+      <span class="c-bot"><span class="chip-line">${tot.slice(1).map((x) => `<span class="${x.owed - x.owe >= 0 ? 'owed' : 'owes'}">${money(Math.abs(x.owed - x.owe), x.currency)}</span>`).join('')}</span><span>${esc(t('dash.summary', { n: SE.groups.length, c: tot.length }))}</span></span></a>`; };
+  const groupCard = (g, on) => { const n = SE.myNet(g.id);
+    return `<a class="card" href="#/group/${g.id}" style="--vt:card-${g.id}" ${on ? 'aria-current="page"' : ''}><span class="wm" aria-hidden="true">${icon(g.type)}</span>
+      <span class="c-top"><span class="c-ic">${icon(g.type)}</span><b>${esc(g.name)}</b><span class="net">${sgn(n, g.currency)}</span></span>
+      <span class="c-mid"><small>${esc(n > 0 ? t('dash.owed') : n < 0 ? t('dash.owe') : t('dash.allSquare'))}</small><strong class="${n >= 0 ? 'owed' : 'owes'}">${money(Math.abs(n), g.currency)}</strong></span>
+      <span class="c-bot"><span class="stack">${g.members.map((p) => av(p)).join('')}</span><span>${esc(t('group.spent'))} ${money(spent(g.id), g.currency, { compact: true })}</span></span></a>`; };
+  const personCard = (pid, by, on) => { const [c, v] = Object.entries(by)[0];
+    return `<a class="card" href="#/friends/${pid}" style="--vt:card-p-${pid}" ${on ? 'aria-current="page"' : ''}><span class="wm" aria-hidden="true">${icon('user')}</span>
+      <span class="c-top">${av(pid, 28)}<b>${esc(SE.people[pid].name)}</b><span class="net">${sgn(v, c)}</span></span>
+      <span class="c-mid"><small>${esc(v > 0 ? t('dash.youreOwed') : t('dash.youOwe'))}</small><strong class="${v >= 0 ? 'owed' : 'owes'}">${money(Math.abs(v), c)}</strong></span>
+      <span class="c-bot"><span class="chip-line">${Object.entries(by).slice(1).map(([cc, vv]) => `<span class="${vv >= 0 ? 'owed' : 'owes'}">${money(Math.abs(vv), cc)}</span>`).join('')}</span><span>${esc(SE.groups.filter((g) => g.members.includes(pid)).map((g) => g.name).join(', '))}</span></span></a>`; };
+  // The chosen card goes first; the rest tuck in beneath it.
+  function wallet(sel) {
+    const cards = [['all', allCard], ...SE.groups.map((g) => [g.id, (on) => groupCard(g, on)])];
+    cards.sort((a, b) => (b[0] === sel) - (a[0] === sel));
+    return `<aside class="wallet"><h2>${esc(t('nav.groups'))}</h2>${cards.map(([k, f]) => f(k === sel)).join('')}</aside>`;
+  }
+  function peopleWallet(sel) {
+    const ppl = SE.peopleBalances().sort((a, b) => (b.pid === sel) - (a.pid === sel));
+    return `<aside class="wallet"><h2>${esc(t('friends.title'))}</h2>${ppl.map(({ pid, by }) => personCard(pid, by, pid === sel)).join('')}</aside>`;
+  }
+
+  function upNext(gid) {
+    const items = SE.groups.filter((g) => !gid || g.id === gid).flatMap((g) => SE.transfers(g.id).filter((x) => x.from === 'me' || x.to === 'me').map((x) => ({ ...x, g }))).sort((a, b) => (b.from === 'me') - (a.from === 'me') || b.amt - a.amt).slice(0, 4);
+    if (!items.length) return `<p class="empty">${esc(t('notif.empty'))}</p>`;
+    return `<ul class="rows">${items.map((x) => { const o = x.from === 'me' ? x.to : x.from, iOwe = x.from === 'me';
+      return `<li data-reveal>${av(o)}<span><b>${esc(SE.people[o].name)}</b><small>${esc(iOwe ? t('dash.youOwe') : t('dash.youreOwed'))}, ${esc(x.g.name)}</small></span><span class="num ${iOwe ? 'owes' : 'owed'}">${money(x.amt, x.g.currency)}</span>
+        ${iOwe ? `<button class="btn dark" data-action="settle" data-g="${x.g.id}" data-from="me" data-to="${x.to}">${esc(t('group.settle'))}</button>` : `<button class="btn" data-remind="${x.from}">${esc(t('group.remind'))}</button>`}</li>`; }).join('')}</ul>`;
+  }
+  function feed(items, grouped) {
+    let last = '';
+    return `<ul class="feed">${items.map((a) => (grouped && a.date !== last ? `<li class="day">${esc(SE.date((last = a.date), { weekday: 'long', day: 'numeric', month: 'long' }))}</li>` : '') +
+      `<li data-reveal>${av(a.actor)}<div><p>${esc(actText(a))}</p><small>${esc(SE.group(a.g).name)}, ${esc(SE.date(a.date))}</small></div><span class="num">${a.kind === 'expense' ? (a.delta ? signed(a.delta, a.cur) : `<small>${esc(t('group.notInvolved'))}</small>`) : money(a.amt, a.cur)}</span></li>`).join('')}</ul>`;
+  }
+  const expenses = (g) => SE.expenses.filter((e) => e.g === g.id).sort((a, b) => (a.date < b.date ? 1 : -1)).map((e) => { const m = mine(e);
+    return `<div class="xrow" data-row data-reveal><button data-expand aria-expanded="false"><span class="gic">${icon(e.cat)}</span><span class="xt"><b>${esc(e.desc)}${e.recurring ? `<span class="tag">${esc(t('group.recurringTag'))}</span>` : ''}</b><small>${esc(t('group.paid', { a: SE.first(e.by), x: money(e.amt, g.currency) }))}, ${esc(SE.date(e.date))}</small></span>
+      <span class="xr"><b>${money(e.amt, g.currency)}</b><small class="${m > 0 ? 'owed' : m < 0 ? 'owes' : ''}">${esc(m > 0 ? t('group.youLent', { x: money(m, g.currency) }) : m < 0 ? t('group.youBorrowed', { x: money(-m, g.currency) }) : t('group.notInvolved'))}</small></span></button>
+      <div class="more"><div><div class="shares">${Object.entries(SE.sharesOf(e)).map(([p, s]) => `<span>${av(p)}${esc(SE.first(p))} ${money(s, g.currency)}</span>`).join('')}</div></div></div></div>`; }).join('');
+  function diverge(g) {
+    const net = SE.groupNets(g.id), max = Math.max(1, ...Object.values(net).map(Math.abs));
+    return g.members.map((p) => { const v = net[p] || 0; return `<div class="dv"><span>${esc(SE.first(p))}</span><span class="trk" aria-hidden="true">${v ? `<i class="${v > 0 ? 'pos' : 'neg'}" style="width:${(Math.abs(v) / max) * 50}%"></i>` : ''}</span><span class="num">${signed(v, g.currency)}</span></div>`; }).join('');
+  }
+  const groupMenu = `<div class="rel"><button class="ib" aria-haspopup="menu" aria-expanded="false" aria-controls="m-group" aria-label="${esc(t('group.more'))}">${icon('more')}</button>
+    <div class="menu" id="m-group" role="menu" hidden><button role="menuitem">${icon('edit')}${esc(t('group.rename'))}</button><button role="menuitem">${icon('repeat')}${esc(t('group.recurring'))}</button><button role="menuitem">${icon('download')}${esc(t('group.export'))}</button><button role="menuitem">${icon('archive')}${esc(t('group.archive'))}</button></div></div>`;
+
+  const views = {
+    dashboard() {
+      return `<div class="layout">${wallet('all')}<section class="detail">
+        <div class="dhead" data-enter><div><h1>${esc(t('dash.hello', { name: SE.people.me.name.split(' ')[0] }))}</h1><p>${esc(t('dash.summary', { n: SE.groups.length, c: SE.totals().length }))}</p></div>
+          <div class="acts"><button class="btn dark" data-action="settle">${esc(t('group.settle'))}</button><button class="btn primary" data-action="expense">${icon('plus')}${esc(t('nav.add'))}</button></div></div>
+        <div class="stats" data-enter>${SE.totals().map((x) => { const n = x.owed - x.owe; return `<div class="stat"><span>${x.currency}, ${esc(n >= 0 ? t('dash.owed') : t('dash.owe'))}</span><b class="${n >= 0 ? 'owed' : 'owes'}" data-count="${Math.abs(n)}" data-cur="${x.currency}">${money(Math.abs(n), x.currency)}</b></div>`; }).join('')}</div>
+        <section class="panel" data-enter><h2>${esc(t('dash.upNext'))}</h2>${upNext()}</section>
+        <section class="panel"><div class="p-h"><h2>${esc(t('dash.people'))}</h2><a href="#/friends">${esc(t('nav.friends'))}</a></div><div class="ppl">${SE.peopleBalances().map(({ pid, by }) => `<a href="#/friends/${pid}">${av(pid)}<span>${esc(SE.first(pid))}</span>${Object.entries(by).map(([c, v]) => `<b>${sgn(v, c)}</b>`).join('')}</a>`).join('')}</div></section>
+        <section class="panel"><div class="p-h"><h2>${esc(t('dash.activity'))}</h2><a href="#/activity">${esc(t('dash.seeAll'))}</a></div>${feed(SE.activity(5))}</section>
+      </section></div>`;
+    },
+    group(id) {
+      const g = SE.group(id) || SE.groups[0], pays = SE.payments.filter((p) => p.g === g.id);
+      return `<div class="layout">${wallet(g.id)}<section class="detail">
+        <div class="dhead" data-enter><div><h1>${esc(g.name)}</h1><p>${esc(t('type.' + g.type))}, ${esc(t('group.members', { n: g.members.length }))}</p></div>
+          <div class="acts"><button class="btn dark" data-action="settle" data-g="${g.id}">${esc(t('group.settle'))}</button><button class="btn primary" data-action="expense" data-g="${g.id}">${icon('plus')}${esc(t('nav.add'))}</button>${groupMenu}</div></div>
+        <section class="panel" data-enter><h2>${esc(t('dash.upNext'))}</h2>${upNext(g.id)}</section>
+        <section class="panel"><div class="tabs" role="tablist"><span class="blob"></span>${['expenses', 'balances', 'payments'].map((k, i) => `<button role="tab" id="tab-${k}" aria-controls="pane-${k}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${esc(t('group.' + k))}</button>`).join('')}</div>
+          <div id="pane-expenses" role="tabpanel" aria-labelledby="tab-expenses">${expenses(g)}</div>
+          <div id="pane-balances" role="tabpanel" aria-labelledby="tab-balances" hidden>${diverge(g)}</div>
+          <div id="pane-payments" role="tabpanel" aria-labelledby="tab-payments" hidden>${pays.length ? feed(pays.map((p) => ({ kind: 'payment', g: p.g, date: p.date, actor: p.from, target: p.to, amt: p.amt, cur: g.currency }))) : `<p class="empty">${esc(t('group.noPayments'))}</p>`}</div></section>
+      </section></div>`;
+    },
+    friends(id) {
+      const pid = id || SE.peopleBalances()[0]?.pid, shared = SE.groups.filter((g) => g.members.includes(pid));
+      return `<div class="layout">${peopleWallet(pid)}<section class="detail">
+        <div class="dhead" data-enter><div><h1>${esc(SE.people[pid].name)}</h1><p>${esc(t('friends.shared'))}</p></div><div class="acts"><button class="btn primary" data-action="settle" data-friend="${pid}">${esc(t('friends.settleAll'))}</button></div></div>
+        <section class="panel" data-enter><h2>${esc(t('friends.shared'))}</h2><ul class="rows">${shared.map((g) => { const tr = SE.transfers(g.id).find((x) => [x.from, x.to].includes(pid) && [x.from, x.to].includes('me')), v = tr ? (tr.to === 'me' ? tr.amt : -tr.amt) : 0;
+          return `<li><span class="gic">${icon(g.type)}</span><span><a href="#/group/${g.id}" style="text-decoration:none"><b>${esc(g.name)}</b></a><small>${esc(t('type.' + g.type))}</small></span><span class="num">${signed(v, g.currency)}</span><span></span></li>`; }).join('')}</ul></section>
+        <section class="panel"><h2>${esc(t('dash.activity'))}</h2>${feed(SE.activity(40).filter((a) => shared.some((g) => g.id === a.g) && (a.actor === pid || a.target === pid)))}</section>
+      </section></div>`;
+    },
+    activity() { return `<div class="layout">${wallet('all')}<section class="detail"><div class="dhead" data-enter><h1>${esc(t('nav.activity'))}</h1></div><section class="panel">${feed(SE.activity(40), true)}</section></section></div>`; },
+    profile() {
+      return `<div class="layout solo"><section class="detail"><div class="dhead" data-enter><div style="display:flex;align-items:center;gap:14px">${av('me', 52)}<div><h1>${esc(SE.people.me.name)}</h1><p>${esc(t('prof.since', { d: SE.date('2025-03-14', { month: 'long', year: 'numeric' }) }))}</p></div></div></div>
+        <section class="panel"><h2>${esc(t('prof.appearance'))}</h2><div class="seg" role="radiogroup" aria-label="${esc(t('theme.label'))}" style="margin:6px 0 10px">${['light', 'dark', 'system'].map((v) => `<button role="radio" data-theme-set="${v}" aria-checked="${SE.theme === v}">${icon(v === 'light' ? 'sun' : v === 'dark' ? 'moon' : 'device')}${esc(t('theme.' + v))}</button>`).join('')}</div>
+          <div class="seg" role="radiogroup" aria-label="${esc(t('pal.title'))}">${Kit.palButtons()}</div><label class="sw" style="margin-top:10px">${esc(t('prof.motion'))}<input type="checkbox" id="motion" ${SE.reduced() ? 'checked' : ''}></label></section>
+        <section class="panel"><h2>${esc(t('prof.language'))}</h2><div class="seg" role="radiogroup" aria-label="${esc(t('lang.label'))}" style="margin-top:6px">${Object.entries(SE.LOCALES).map(([k, v]) => `<button role="radio" lang="${k}" data-lang="${k}" aria-checked="${SE.lang === k}">${esc(v)}</button>`).join('')}</div>
+          <label class="f" style="margin:12px 0 0"><span>${esc(t('prof.currency'))}</span><select class="in">${['EUR', 'USD', 'INR', 'GBP', 'JPY', 'KWD'].map((c) => `<option>${c}</option>`).join('')}</select></label></section>
+        <section class="panel"><h2>${esc(t('prof.notify'))}</h2>${['nExpenses', 'nPayments', 'nGroups'].map((k) => `<label class="sw">${esc(t('prof.' + k))}<input type="checkbox" checked></label>`).join('')}</section>
+        <section class="panel"><h2>${esc(t('prof.devices'))}</h2><p style="margin:6px 0 10px;font-size:14px">MacBook, Chrome, ${esc(t('prof.thisDevice'))}<br>iPhone, Safari, ${esc(SE.date('2026-11-24'))}</p>
+          <div class="acts"><button class="btn">${icon('download')}${esc(t('prof.export'))}</button><a class="btn" href="#/login">${icon('logout')}${esc(t('prof.signOut'))}</a></div></section></section></div>`;
+    },
+    login() {
+      return `<div class="auth"><div aria-hidden="true">${allCard(true).replace('href="#/dashboard"', 'tabindex="-1"')}</div>
+        <form id="f-login" class="panel" data-enter><h1 style="font-size:22px;margin-bottom:14px">${esc(t('auth.title'))}</h1>
+          <label class="f"><span>${esc(t('auth.email'))}</span><input class="in" type="email" autocomplete="email" spellcheck="false" value="maya@example.com"></label>
+          <label class="f"><span>${esc(t('auth.password'))}</span><input class="in" type="password" autocomplete="current-password" value="correct horse"></label>
+          <div class="acts"><button class="btn primary">${esc(t('auth.signIn'))}</button><a class="btn" href="#/dashboard">${esc(t('auth.create'))}</a></div></form></div>`;
+    },
+  };
+
+  Kit.start({
+    views,
+    navFor: (r) => (r.name === 'group' ? 'dashboard' : r.name),
+    shell: (r) => { document.body.dataset.route = r.name; },
+  });
+})();
+</script>
+</body>
+</html>

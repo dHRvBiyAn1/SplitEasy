@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-palette="plum">
+<head>
+<meta charset="utf-8">
+<title>Expense form redesign</title>
+<link rel="stylesheet" href="palettes.css">
+<style>
+:root{--font:'Hanken Grotesk',system-ui,sans-serif}
+@font-face{font-family:'Hanken Grotesk';src:url(../../../frontend/public/fonts/hanken-grotesk-var.woff2) format('woff2');font-weight:400 800}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#0006;font:15px/1.4 var(--font);color:var(--ink);display:flex;gap:28px;align-items:flex-start;justify-content:center;padding:28px;background:color-mix(in srgb,var(--c60) 70%,#000)}
+.sheet{width:440px;background:var(--surface);border-radius:20px;box-shadow:0 40px 80px -30px #000c;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}
+.gic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--c10) 14%,transparent);color:var(--c10-ink)}
+.top b{display:block;font-size:16px}.top small{display:block;color:var(--ink-2);font-size:12px}
+.x{margin-left:auto;width:30px;height:30px;border-radius:50%;border:0;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
+.amount{padding:14px 18px 4px;text-align:center}
+.cur{display:inline-flex;gap:4px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.cur span{min-width:34px;height:28px;padding:0 9px;display:grid;place-items:center;border-radius:999px;font-weight:600;font-size:13px;color:var(--ink-2)}
+.cur span.on{background:var(--c30);color:var(--on30)}
+.cur span.more{color:var(--ink-2);font-weight:500}
+.big{display:flex;justify-content:center;align-items:baseline;gap:4px;margin:12px 0 2px;font-size:46px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big i{font-style:normal;color:var(--ink-2);font-size:28px;font-weight:500}
+.err{color:var(--owes);font-size:12px;min-height:16px}
+.desc{margin:6px 18px 0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--c60);display:flex;align-items:center;padding:0 14px;color:var(--ink)}
+.desc.ph{color:var(--ink-2)}
+.row{margin:12px 18px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:flex;align-items:center;gap:10px}
+.tile small{display:block;color:var(--ink-2);font-size:11px}.tile b{font-size:14px;font-weight:600}
+.av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:600;background:#2f4a42;color:#bfe9d6;flex:none}
+.stack{display:flex}.stack .av{box-shadow:0 0 0 2px var(--surface)}.stack .av+.av{margin-left:-7px}
+.split{margin:12px 18px 0;border:1px solid var(--line);border-radius:14px;padding:12px}
+.seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.seg span{flex:1;height:30px;display:grid;place-items:center;border-radius:9px;font-size:13px;color:var(--ink-2)}
+.seg span.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px #0005}
+.people{display:grid;gap:6px;margin-top:10px}
+.p{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font-size:14px}
+.p .amt{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.p.off{opacity:.45}
+.chk{width:18px;height:18px;border-radius:6px;background:var(--c30);display:grid;place-items:center;color:var(--on30);font-size:11px}
+.p.off .chk{background:none;border:1.5px solid var(--line)}
+.more{margin:12px 18px 0;display:flex;gap:6px;flex-wrap:wrap}
+.pill{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2)}
+.pill b{color:var(--ink);font-weight:500}
+.foot{display:flex;gap:8px;padding:16px 18px 18px;margin-top:12px;border-top:1px solid var(--line)}
+.foot .ghost{height:44px;padding:0 16px;border-radius:999px;border:0;background:none;color:var(--ink-2);font:inherit}
+.foot .save{flex:1;height:44px;border-radius:999px;border:0;background:var(--c10);color:var(--on10);font:600 15px var(--font)}
+.cap{color:#fff9;font-size:12px;text-align:center;margin-top:8px}
+.del{margin-right:auto;color:var(--owes)!important}
+</style>
+</head>
+<body>
+<div>
+<div class="sheet">
+  <div class="top"><span class="gic">⌂</span><div><b>New expense</b><small>Flat 4B</small></div><button class="x">✕</button></div>
+  <div class="amount">
+    <div class="cur"><span class="on">₹ INR</span><span>$</span><span>€</span><span class="more">More ▾</span></div>
+    <div class="big"><i>₹</i>1,250.00</div>
+    <div class="err"></div>
+  </div>
+  <div class="desc ph">What was it for?</div>
+  <div class="row">
+    <div class="tile"><span class="av">MR</span><div><small>Paid by</small><b>You</b></div></div>
+    <div class="tile"><div class="stack"><span class="av">MR</span><span class="av" style="background:#3c2f4d;color:#dccbf3">SA</span><span class="av" style="background:#4d3a2f;color:#f3d8c6">DO</span></div><div><small>Split</small><b>Equally · 3</b></div></div>
+  </div>
+  <div class="more"><span class="pill">📅 <b>Today</b></span><span class="pill">Category <b>Rent &amp; home</b></span><span class="pill">Repeat <b>Never</b></span><span class="pill">+ More options</span></div>
+  <div class="foot"><button class="ghost">Cancel</button><button class="save">Add ₹1,250.00</button></div>
+</div>
+<p class="cap">New expense · default</p>
+</div>
+<div>
+<div class="sheet">
+  <div class="top"><span class="gic">⌂</span><div><b>Edit expense</b><small>Flat 4B</small></div><button class="x">✕</button></div>
+  <div class="amount">
+    <div class="cur"><span>₹</span><span class="on">$ USD</span><span>€</span><span class="more">More ▾</span></div>
+    <div class="big"><i>$</i>18.00</div>
+    <div class="err"></div>
+  </div>
+  <div class="desc">Netflix (US card)</div>
+  <div class="row">
+    <div class="tile"><span class="av" style="background:#4d3a2f;color:#f3d8c6">DO</span><div><small>Paid by</small><b>Dan</b></div></div>
+    <div class="tile"><div class="stack"><span class="av">MR</span><span class="av" style="background:#3c2f4d;color:#dccbf3">SA</span></div><div><small>Split</small><b>Unequal · 2</b></div></div>
+  </div>
+  <div class="split">
+    <div class="seg"><span>Equally</span><span class="on">Unequal</span><span>Percent</span></div>
+    <div class="people">
+      <div class="p"><span class="chk">✓</span><span>You</span><span class="amt">$10.00</span></div>
+      <div class="p"><span class="chk">✓</span><span>Sofia</span><span class="amt">$8.00</span></div>
+      <div class="p off"><span class="chk"></span><span>Dan</span><span class="amt">—</span></div>
+    </div>
+  </div>
+  <div class="more"><span class="pill">📅 <b>14 Dec</b></span><span class="pill">Category <b>Fun</b></span><span class="pill">+ More options</span></div>
+  <div class="foot"><button class="ghost del">Delete</button><button class="ghost">Cancel</button><button class="save">Save changes</button></div>
+</div>
+<p class="cap">Edit · split opened · currency can change</p>
+</div>
+</body>
+</html>

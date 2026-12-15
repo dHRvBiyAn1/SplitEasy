@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subscription, takeUntil } from 'rxjs';
@@ -8,14 +8,18 @@ import { SessionService } from '../core/auth/session.service';
 import { NotificationItem, NotificationService } from './notification.service';
 import { LocaleDatePipe } from '../core/i18n/locale-date.pipe';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
-import { translate } from '../core/i18n/i18n.service';
+import { intlLocale, translate } from '../core/i18n/i18n.service';
+import { avatarTint } from '../core/avatar';
 
 @Component({
   selector: 'app-notifications',
   imports: [TranslatePipe, LocaleDatePipe, RouterLink],
   template: `
-    <section class="notes" aria-labelledby="notes-heading">
-      <h1 id="notes-heading">{{ 'common.notifications' | t }}</h1>
+    <header class="th-head">
+      <div class="th-head__id">
+        <h1 id="notes-heading">{{ 'common.notifications' | t }}</h1>
+        <a class="sub" routerLink="/activity">{{ 'notifications.seeAllActivity' | t }}</a>
+      </div>
       <div class="actions">
         <button
           class="dc-btn-outline"
@@ -25,43 +29,59 @@ import { translate } from '../core/i18n/i18n.service';
         >
           {{ 'notifications.markAllAsRead' | t }}
         </button>
-        <a routerLink="/activity">{{ 'notifications.seeAllActivity' | t }}</a>
       </div>
+    </header>
+    <section class="notes" aria-labelledby="notes-heading">
       @if (actionError()) {
-        <p role="alert">{{ actionError() }}</p>
+        <p class="err" role="alert">{{ actionError() }}</p>
       }
       @if (loading()) {
-        <p role="status">{{ 'notifications.loadingNotifications' | t }}</p>
+        <p class="dc-loading" role="status">{{ 'notifications.loadingNotifications' | t }}</p>
       } @else {
         @if (error()) {
-          <div role="alert">
+          <div class="err" role="alert">
             <p>{{ error() }}</p>
-            <button class="dc-btn" type="button" (click)="nextCursor() ? loadMore() : load()">
+            <button
+              class="dc-btn-outline"
+              type="button"
+              (click)="nextCursor() ? loadMore() : load()"
+            >
               {{ 'common.tryAgain' | t }}
             </button>
           </div>
         }
         @if (!items().length && !error()) {
-          <p>{{ 'notifications.youHaveNoNotifications' | t }}</p>
+          <p class="empty">{{ 'notifications.youHaveNoNotifications' | t }}</p>
         }
-        <ul class="events">
-          @for (n of items(); track n.id) {
-            <li [class.unread]="!n.readAt">
-              <p>{{ describe(n.event) }}</p>
-              <p class="meta">
-                <time [attr.datetime]="n.createdAt">{{ n.createdAt | ldate }}</time>
-                @if (!n.readAt) {
-                  ·
-                  <button class="dc-btn-ghost" type="button" (click)="markRead(n)">
-                    {{ 'notifications.markAsRead' | t }}
-                  </button>
-                } @else {
-                  {{ 'notifications.read' | t }}
-                }
-              </p>
-            </li>
-          }
-        </ul>
+        @for (day of days(); track day.key) {
+          <div class="box">
+            <h2>{{ day.label }}</h2>
+            <ul class="rows events">
+              @for (n of day.items; track n.id) {
+                <li [class.unread]="!n.readAt">
+                  <span class="dc-avatar" aria-hidden="true" [style]="tint(n.event.actor?.id)">{{
+                    initials(n.event.actor?.displayName)
+                  }}</span>
+                  <div>
+                    <p>{{ describe(n.event) }}</p>
+                    <small class="meta">
+                      <time [attr.datetime]="n.createdAt">{{ n.createdAt | ldate }}</time>
+                      @if (n.readAt) {
+                        · {{ 'notifications.read' | t }}
+                      }
+                    </small>
+                  </div>
+                  @if (!n.readAt) {
+                    <span class="dot" aria-hidden="true"></span>
+                    <button class="dc-btn-ghost mark" type="button" (click)="markRead(n)">
+                      {{ 'notifications.markAsRead' | t }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
         @if (nextCursor() && !error()) {
           <button
             class="dc-btn-outline"
@@ -80,41 +100,127 @@ import { translate } from '../core/i18n/i18n.service';
       display: block;
       min-width: 0;
     }
-    .notes {
-      max-width: 1000px;
-      margin: auto;
-      padding: var(--sp-7) var(--sp-6) var(--sp-8);
-      display: grid;
-      gap: var(--sp-5);
-      overflow-wrap: anywhere;
+    .th-head {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .th-head__id {
+      flex: 1;
+      min-width: 0;
+    }
+    h1 {
+      margin: 0;
+      font: 700 17px / 1.2 var(--font-display);
+    }
+    .sub {
+      color: var(--ink2);
+      font-size: 12px;
     }
     .actions {
-      display: flex;
-      gap: var(--sp-4);
-      align-items: center;
-      flex-wrap: wrap;
+      flex: none;
     }
-    .events {
-      list-style: none;
+    .actions .dc-btn-outline {
+      height: 32px;
+      min-height: 32px;
+      padding: 0 12px;
+      font-size: 12px;
+    }
+    .notes {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 16px 24px 100px;
+      display: grid;
+      gap: 12px;
+      overflow-wrap: anywhere;
+    }
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 14px;
+    }
+    .box h2 {
+      margin: 0 0 6px;
+      font: 600 13px var(--font-ui);
+    }
+    .rows {
       margin: 0;
       padding: 0;
+      list-style: none;
+    }
+    .rows li {
       display: grid;
-      gap: var(--sp-4);
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
     }
-    .events li {
-      background: var(--surface-raised);
-      border-radius: var(--radius-lg);
-      padding: var(--sp-4) var(--sp-5);
+    .rows li:first-child {
+      border-top: 0;
     }
-    .events li.unread {
+    .rows li:not(.unread) {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .rows li.unread p {
       font-weight: 600;
+    }
+    .rows .dc-avatar {
+      width: 26px;
+      height: 26px;
+      font-size: 9px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .mark {
+      height: 28px;
+      min-height: 28px;
+      padding: 0 8px;
+      font-size: 12px;
     }
     p {
       margin: 0;
     }
     .meta {
-      color: var(--ink-soft);
+      color: var(--ink2);
+      font-size: 11px;
       font-weight: 400;
+    }
+    .empty {
+      color: var(--ink2);
+      font-size: 13px;
+      text-align: center;
+    }
+    .err {
+      display: grid;
+      gap: 8px;
+      justify-items: start;
+    }
+    @media (max-width: 1024px) {
+      .th-head {
+        top: 53px;
+      }
+    }
+    @media (max-width: 640px) {
+      .notes {
+        padding: 12px 12px 100px;
+      }
+      .th-head {
+        padding: 10px 12px;
+      }
     }
   `,
 })
@@ -132,6 +238,40 @@ export class NotificationsComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly actionError = signal<string | null>(null);
   protected readonly describe = describeEvent;
+  protected readonly days = computed(() => {
+    const out: { key: string; label: string; items: NotificationItem[] }[] = [];
+    for (const n of this.items()) {
+      const d = new Date(n.createdAt);
+      const valid = !Number.isNaN(d.getTime());
+      const key = valid ? d.toDateString() : n.createdAt;
+      const last = out[out.length - 1];
+      if (last && last.key === key) last.items.push(n);
+      else
+        out.push({
+          key,
+          label: valid
+            ? d.toLocaleDateString(intlLocale(), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'short',
+              })
+            : n.createdAt,
+          items: [n],
+        });
+    }
+    return out;
+  });
+  protected tint(id: string | undefined | null) {
+    return avatarTint(id);
+  }
+  protected initials(name: string | undefined | null): string {
+    return (name ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('');
+  }
 
   constructor() {
     this.session.changes.pipe(takeUntilDestroyed()).subscribe(() => {

@@ -45,7 +45,10 @@ describe('profile account security', () => {
       .expectOne('/api/auth/login')
       .flush({ accessToken: 'alice-token', sessionId: 'alice-device', user });
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match('/api/me/notification-preferences');
+    http.verify();
+  });
   it('focuses linked password errors, lets each link focus its field and focuses the remaining single error', () => {
     const f = TestBed.createComponent(ProfileComponent);
     f.detectChanges();
@@ -123,7 +126,7 @@ describe('profile account security', () => {
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('A verification link may arrive');
     expect(f.nativeElement.textContent).toContain('Email not verified');
-    button(f.nativeElement, 'Refresh profile').click();
+    f.componentInstance.refresh();
     http.expectOne('/api/me').flush({ ...profile, emailVerified: true });
     f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Email verified');

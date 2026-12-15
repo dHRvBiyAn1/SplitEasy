@@ -46,7 +46,11 @@ describe('rendered profile device sessions', () => {
     TestBed.inject(AuthService).login({ email: user.email, password: 'password123' }).subscribe();
     TestBed.inject(HttpTestingController).expectOne('/api/auth/login').flush(response);
   });
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    const http = TestBed.inject(HttpTestingController);
+    http.match('/api/me/notification-preferences');
+    http.verify();
+  });
 
   it('allows manual retry after list and revoke failures, then signs out this device with its captured bearer', () => {
     const http = TestBed.inject(HttpTestingController);

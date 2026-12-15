@@ -17,9 +17,6 @@ const TYPE_LABEL: Record<HistoryType, string> = {
   get PAYMENT() {
     return translate('history.settlement');
   },
-  get REFUND() {
-    return translate('history.refund');
-  },
 };
 
 /** A group's financial history, newest first, a page at a time, with date filters and CSV export. */

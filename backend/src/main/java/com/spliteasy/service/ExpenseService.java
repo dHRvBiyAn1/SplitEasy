@@ -181,10 +181,9 @@ public class ExpenseService {
     }
 
     LedgerContract.requireCurrency(expense.getCurrency());
-    if (expense.getCurrency() != request.resolvedCurrency()) {
-      throw new BadRequestException(
-          "Expense currency cannot change. Create a separate expense in the correct currency.");
-    }
+    // A full-replace edit may move the expense to another currency: amount, splits and
+    // contributions are all expressed in the new currency's minor units.
+    LedgerContract.requireCurrency(request.resolvedCurrency());
     versionPolicy.requireExpected(request.expectedVersion(), expense.getVersion());
     if (request.contributions() == null && expense.getContributions().size() > 1) {
       throw new ConflictException(
@@ -199,6 +198,7 @@ public class ExpenseService {
     entityManager.lock(expense, jakarta.persistence.LockModeType.PESSIMISTIC_FORCE_INCREMENT);
     expense.setDescription(request.description().trim());
     expense.setAmountCents(request.resolvedAmountMinor());
+    expense.setCurrency(request.resolvedCurrency());
     expense.setPaidBy(split.participantsById().get(split.payerId()));
     expense.setSplitType(split.splitType());
     expense.setCategory(categoryOf(request));

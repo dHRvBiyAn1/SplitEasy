@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { storeTestSession } from '../core/auth/auth-test-fixture';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -57,7 +58,6 @@ describe('versioned expense deletion through the group route', () => {
       participants: [{ user, shareMinor: 1200 }],
     });
     harness.detectChanges();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     (harness.routeNativeElement!.querySelector('.xdetail__del') as HTMLButtonElement).click();
     const deletion = http.expectOne((request) => request.method === 'DELETE');
     expect(deletion.request.urlWithParams).toBe('/api/groups/g/expenses/e?expectedVersion=3');
@@ -69,6 +69,7 @@ describe('versioned expense deletion through the group route', () => {
     expect(harness.routeNativeElement!.textContent).toContain('Dinner');
     expect(harness.routeNativeElement!.textContent).toContain('Reload and review');
     http.expectNone((request) => request.method === 'DELETE');
+    flushNotes(http);
     http.verify();
   });
 });

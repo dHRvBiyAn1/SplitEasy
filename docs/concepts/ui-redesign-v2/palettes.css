@@ -1,0 +1,56 @@
+/* Shared by every preview: the three researched palettes (60 / 30 / 10, light and dark) and the palette switcher. */
+/* Each palette is 60 / 30 / 10:
+   --c60 the warm neutral the page sits on, --c30 the deep structural colour (hero, selected states),
+   --c10 the accent, kept for the main action, focus and highlights. --c10-ink is the accent when it must be read as text. */
+:root[data-palette=aqua]{
+  --c60:#F0EEE9; --surface:#FAF9F6; --c30:#1F4E55; --on30:#EAF4F3; --on30-2:#A6C4C3; --c10:#2CC6CB; --on10:#04282B; --c10-ink:#0B7A80;
+  --ink:#152120; --ink-2:#5B6866; --line:#E0DCD4; --owed:#13795A; --owes:#BF452F;
+}
+:root[data-palette=aqua][data-theme=dark]{
+  --c60:#0C1617; --surface:#122022; --c30:#183B40; --on30:#E4F1F0; --on30-2:#8DB2B1; --c10:#41E0E2; --on10:#032426; --c10-ink:#41E0E2;
+  --ink:#E6EEED; --ink-2:#8EA2A0; --line:#203335; --owed:#4FD6A1; --owes:#FF8B74;
+}
+:root[data-palette=plum]{
+  --c60:#F4EEE7; --surface:#FCF9F5; --c30:#47264B; --on30:#F6ECF5; --on30-2:#C6ADC5; --c10:#FF9256; --on10:#2E1205; --c10-ink:#B4501C;
+  --ink:#1F1621; --ink-2:#6A5D67; --line:#E7DED4; --owed:#2B7A57; --owes:#C23655;
+}
+:root[data-palette=plum][data-theme=dark]{
+  --c60:#151017; --surface:#1E1721; --c30:#3A2140; --on30:#F3E7F2; --on30-2:#B69AB5; --c10:#FFA474; --on10:#2E1205; --c10-ink:#FFA474;
+  --ink:#F1E9EF; --ink-2:#A3959F; --line:#2E2431; --owed:#5ED3A0; --owes:#FF7D96;
+}
+:root[data-palette=indigo]{
+  --c60:#F1F0EC; --surface:#FBFBF9; --c30:#262A63; --on30:#ECEDFB; --on30-2:#A8ABD8; --c10:#D4F04A; --on10:#1A2005; --c10-ink:#3B42B0;
+  --ink:#15172B; --ink-2:#5D5F74; --line:#DFDED7; --owed:#1C7C55; --owes:#C13E54;
+}
+:root[data-palette=indigo][data-theme=dark]{
+  --c60:#0E1020; --surface:#161931; --c30:#23275A; --on30:#E9EAFB; --on30-2:#9EA2D6; --c10:#DDF55A; --on10:#1A2005; --c10-ink:#DDF55A;
+  --ink:#ECEDF6; --ink-2:#9395AD; --line:#25283F; --owed:#53D69E; --owes:#FF7E92;
+}
+:root{
+  --r:10px; --font:'Funnel Sans',system-ui,sans-serif; --display:'Funnel Display','Funnel Sans',system-ui,sans-serif;
+  --owed-on30:#8FE6C1; --owes-on30:#FFB3A4; --tint:color-mix(in srgb,var(--c30) 9%,transparent); --tint-ink:var(--c30);
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.5,.64,1);
+}
+:root[data-theme=dark]{--tint:color-mix(in srgb,var(--c10) 12%,transparent);--tint-ink:var(--c10-ink)}
+html{transition:background-color .4s var(--ease)}
+h1,h2,h3{font-family:var(--display)}
+/* where kit.css uses the accent as a line or text, use the readable accent instead */
+:focus-visible{outline-color:var(--c10-ink)}
+.in:focus{border-color:var(--c10-ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--c10-ink) 20%,transparent)}
+.amount:focus-within{border-color:var(--c10-ink)}
+.menu [aria-checked=true],.notif header button{color:var(--c10-ink)}
+.prow .tg[aria-pressed=true]{border-color:color-mix(in srgb,var(--c10-ink) 55%,transparent);background:color-mix(in srgb,var(--c10-ink) 8%,transparent)}
+.cmd-list [aria-selected=true]{background:color-mix(in srgb,var(--c10-ink) 13%,transparent)}
+.radios input:focus-visible+label{outline-color:var(--c10-ink)}
+.av{background:hsl(var(--h) 38% 86%);color:hsl(var(--h) 38% 24%)}
+[data-theme=dark] .av{background:hsl(var(--h) 24% 28%);color:hsl(var(--h) 45% 86%)}
+.num{font-variant-numeric:tabular-nums}
+
+/* palette switcher (preview control; Profile has the same choice as an app setting) */
+.pal{position:fixed;left:16px;bottom:16px;z-index:35;display:flex;align-items:center;gap:4px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:0 12px 30px -18px rgba(0,0,0,.5)}
+.pal-t{font-size:12px;color:var(--ink-2);padding:0 8px 0 10px}
+.pal button{height:30px;display:flex;align-items:center;gap:7px;padding:0 10px 0 6px;border-radius:999px;border:0;background:none;font-size:12px;font-weight:500;cursor:pointer;transition:background .2s}
+.pal button[aria-checked=true]{background:var(--tint)}
+.sw3{width:30px;height:16px;border-radius:5px;flex:none;background:linear-gradient(90deg,var(--a) 0 60%,var(--b) 60% 90%,var(--c) 90%);box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+
+@media (max-width:760px){.pal-t{display:none}.pal button span:not(.sw3){display:none}.pal button{padding:0 8px}}

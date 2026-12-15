@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -79,6 +80,7 @@ describe('participant roster and attributed financial history', () => {
     fixture.detectChanges();
     expect(root.querySelectorAll('.xdetail__line:not(.xdetail__line--paid)')).toHaveLength(2);
     expect(root.textContent).toContain('same account');
+    flushNotes(http);
     http.verify();
     TestBed.resetTestingModule();
   });

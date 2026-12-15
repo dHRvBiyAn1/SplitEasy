@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// Shared UI primitives for the Pocket Objects design system. Reusable across the auth
+// Shared UI primitives for the Threads design system (ported from docs/concepts/ui-redesign-v2/kit.css). Reusable across the auth
 // and groups screens so no component redefines a button or input from scratch.
 // All values reference tokens from _tokens.scss.
 // ─────────────────────────────────────────────────────────────────────────
@@ -38,55 +38,68 @@
   align-items: center;
   justify-content: center;
   gap: var(--sp-2);
-  padding: 10px 16px;
-  border-radius: var(--radius);
-  font-family: var(--font-ui);
-  font-weight: 600;
-  font-size: 13.5px;
-  line-height: 1;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  font: 500 14px / 1 var(--font-ui);
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  min-height: 44px;
-  border: 1px solid transparent;
   transition:
-    filter 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.2s,
+    border-color 0.2s,
+    filter 0.2s;
 
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
   &:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
+    opacity: 0.5;
+    cursor: default;
+  }
+  &:hover {
+    text-decoration: none;
   }
 }
 
+// The 10: the one main action on a screen.
 .dc-btn-accent {
   @extend %dc-btn-base;
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 700;
-  box-shadow: var(--shadow);
+  border-color: transparent;
 
   &:hover:not(:disabled) {
     filter: brightness(1.06);
   }
 }
 
+// The 30: a strong secondary action.
+.dc-btn-dark {
+  @extend %dc-btn-base;
+  background: var(--feature);
+  color: var(--on-feature);
+  border-color: transparent;
+}
+
 .dc-btn-outline {
   @extend %dc-btn-base;
   background: var(--surface);
   color: var(--ink);
-  border-color: var(--line2);
 
   &:hover:not(:disabled) {
-    background: var(--surface2);
+    border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
   }
 }
 
 .dc-btn-ghost {
   @extend %dc-btn-base;
   background: none;
-  color: var(--ink3);
-  padding: 6px 10px;
+  border-color: transparent;
+  color: var(--ink2);
 
   &:hover:not(:disabled) {
     color: var(--ink);
@@ -94,14 +107,13 @@
   }
 }
 
-// Accent text link-button (e.g. "New group")
 .dc-btn-link {
   @extend %dc-btn-base;
   background: none;
+  border-color: transparent;
   color: var(--accent-text);
-  font-weight: 700;
-  font-size: 13px;
-  padding: 6px 10px;
+  font-weight: 600;
+  padding: 0 8px;
 
   &:hover:not(:disabled) {
     background: var(--accent-soft);
@@ -111,28 +123,31 @@
 // ── Inputs ───────────────────────────────────────────────────────────────
 .dc-field {
   width: 100%;
-  box-sizing: border-box;
-  padding: 12px 14px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line2);
-  background: var(--surface);
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
   color: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 14px;
+  font: 400 14px var(--font-ui);
   outline: none;
   transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.2s,
+    box-shadow 0.2s;
 
   &::placeholder {
-    color: var(--ink2); // bumped from ink3 for placeholder contrast (≥4.5:1)
+    color: var(--ink2);
     opacity: 1;
   }
 
   &:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    border-color: var(--accent-text);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   }
+}
+textarea.dc-field {
+  height: auto;
+  padding: 10px 12px;
 }
 
 // ── Surfaces ─────────────────────────────────────────────────────────────
@@ -140,7 +155,6 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
 }
 
 // ── Indeterminate loading bar ────────────────────────────────────────────
@@ -208,25 +222,25 @@
 // ── Segmented control (split-type toggle, tab switchers) ─────────────────
 .dc-segment {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--surface2);
-  border: 1px solid var(--line);
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--radius-sm) + 3px);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 
   button {
     flex: 1;
-    padding: 8px 0;
-    border: none;
-    border-radius: var(--radius);
+    height: 30px;
+    min-height: 30px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--radius-sm);
     background: none;
-    font-family: var(--font-ui);
-    font-weight: 600;
-    font-size: 13px;
+    font: 500 13px var(--font-ui);
     color: var(--ink2);
     cursor: pointer;
     transition:
-      background-color 0.15s ease,
-      color 0.15s ease;
+      background-color 0.2s,
+      color 0.2s;
 
     &:hover:not([aria-pressed='true']) {
       color: var(--ink);
@@ -235,7 +249,7 @@
     &[aria-pressed='true'] {
       background: var(--surface);
       color: var(--ink);
-      box-shadow: var(--shadow);
+      box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
     }
   }
 }
@@ -248,7 +262,7 @@
   flex-shrink: 0;
   background: var(--accent-soft);
   color: var(--accent-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 // ── Accessible keyboard focus (visible on every interactive element) ─────
@@ -258,7 +272,6 @@ button:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
-  border-radius: var(--radius);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -270,60 +283,18 @@ button:focus-visible,
 }
 
 .dc-split-mark {
-  display: inline-flex;
-  gap: 4px;
-  transform: rotate(-23deg);
-  color: var(--accent);
+  display: inline-block;
+  flex: none;
+  width: 24px;
+  height: 14px;
+  background:
+    radial-gradient(circle at 7px 7px, var(--feature) 6.6px, transparent 7px),
+    radial-gradient(circle at 17px 7px, var(--accent) 6.6px, transparent 7px);
 }
-.dc-split-mark::before,
-.dc-split-mark::after {
-  content: '';
-  width: 13px;
-  height: 28px;
-  background: currentColor;
-  border-radius: 20px 0 0 20px;
-}
-.dc-split-mark::after {
-  border-radius: 0 20px 20px 0;
-  transform: translateY(4px);
-}
+// Kept as a class name for existing templates; the Threads design has no glass, just a flat surface.
 .dc-glass {
-  position: relative;
-  isolation: isolate;
   background: var(--surface);
-  border: 1px solid var(--glass-edge);
-  box-shadow: var(--shadow-card);
-}
-@supports (backdrop-filter: blur(12px)) {
-  .dc-glass {
-    background: var(--glass);
-    backdrop-filter: blur(16px) saturate(1.2);
-  }
-}
-.dc-glass::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  z-index: -1;
-  opacity: 0;
-  background: radial-gradient(
-    160px circle at var(--shine-x, 50%) var(--shine-y, 30%),
-    var(--shine),
-    transparent 80%
-  );
-  transition: opacity var(--duration);
-}
-@media (hover: hover) and (pointer: fine) {
-  .dc-glass:hover::before {
-    opacity: 1;
-  }
-}
-@media (hover: none) {
-  .dc-glass:active::before {
-    opacity: 0.65;
-  }
+  border: 1px solid var(--line);
 }
 :root[data-motion='reduced'] *,
 :root[data-motion='reduced'] *::before,
@@ -331,22 +302,4 @@ button:focus-visible,
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
-}
-:root[data-motion='reduced'] .dc-glass::before {
-  display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .dc-glass::before {
-    display: none;
-  }
-}
-@media (forced-colors: active) {
-  .dc-glass {
-    background: Canvas;
-    border: 1px solid CanvasText;
-    backdrop-filter: none;
-  }
-  .dc-glass::before {
-    display: none;
-  }
 }

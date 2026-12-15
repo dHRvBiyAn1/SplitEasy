@@ -9,8 +9,6 @@ import {
   LedgerRevision,
   PaymentResponse,
   RecordPaymentRequest,
-  RecordRefundRequest,
-  RefundResponse,
 } from './payment.models';
 
 /** Settle-up payments, nested under a group. One service per backend resource (AGENTS.md). */
@@ -60,42 +58,6 @@ export class PaymentService {
       .post<PaymentResponse>(`/groups/${groupId}/payments/${paymentId}/restore`, {
         expectedVersion,
       })
-      .pipe(takeUntil(this.session.changes));
-  }
-
-  listRefunds(groupId: string, expenseId: string): Observable<RefundResponse[]> {
-    return this.api.get<RefundResponse[]>(`/groups/${groupId}/expenses/${expenseId}/refunds`);
-  }
-
-  recordRefund(
-    groupId: string,
-    expenseId: string,
-    request: RecordRefundRequest,
-    draft?: unknown,
-  ): Observable<RefundResponse> {
-    const version = this.session.version;
-    return defer(() => {
-      if (this.session.version !== version) return EMPTY;
-      const pending = this.pendingWrites.prepare('refund', expenseId, request, draft);
-      return this.api
-        .post<RefundResponse>(`/groups/${groupId}/expenses/${expenseId}/refunds`, {
-          ...request,
-          operationId: pending.operationId,
-        })
-        .pipe(tap(() => this.pendingWrites.complete('refund', pending)));
-    }).pipe(takeUntil(this.session.changes));
-  }
-
-  deleteRefund(
-    groupId: string,
-    expenseId: string,
-    refundId: string,
-    expectedVersion: number,
-  ): Observable<void> {
-    return this.api
-      .delete<void>(
-        `/groups/${groupId}/expenses/${expenseId}/refunds/${refundId}?expectedVersion=${expectedVersion}`,
-      )
       .pipe(takeUntil(this.session.changes));
   }
 

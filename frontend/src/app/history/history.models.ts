@@ -1,6 +1,6 @@
 import { Currency } from '../shared/currency';
 
-export type HistoryType = 'EXPENSE' | 'PAYMENT' | 'REFUND';
+export type HistoryType = 'EXPENSE' | 'PAYMENT';
 
 export interface HistoryItem {
   type: HistoryType;

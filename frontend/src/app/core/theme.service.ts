@@ -1,11 +1,11 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
-export type PaletteChoice = 'seafoam' | 'lilac' | 'peach';
+export type PaletteChoice = 'plum' | 'aqua' | 'indigo';
 export const PALETTES: { value: PaletteChoice; label: string }[] = [
-  { value: 'seafoam', label: 'Seafoam & Petrol' },
-  { value: 'lilac', label: 'Lilac & Plum' },
-  { value: 'peach', label: 'Peach & Cocoa' },
+  { value: 'plum', label: 'Plum & Apricot' },
+  { value: 'aqua', label: 'Petrol & Aqua' },
+  { value: 'indigo', label: 'Indigo & Citron' },
 ];
 
 /** Device appearance only. Palette and mode are independent of the account session. */
@@ -62,9 +62,11 @@ export class ThemeService {
   private readPalette(): PaletteChoice {
     try {
       const value = localStorage.getItem('spliteasy.palette');
-      return value === 'lilac' || value === 'peach' ? value : 'seafoam';
+      // Earlier palettes map to their nearest successor so nobody loses their choice.
+      if (value === 'aqua' || value === 'indigo' || value === 'plum') return value;
+      return value === 'seafoam' ? 'aqua' : 'plum';
     } catch {
-      return 'seafoam';
+      return 'plum';
     }
   }
 }
