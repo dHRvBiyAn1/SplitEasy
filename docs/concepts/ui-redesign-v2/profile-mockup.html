@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-palette="plum">
+<head><meta charset="utf-8"><link rel="stylesheet" href="palettes.css">
+<style>
+@font-face{font-family:'HG';src:url(../../../frontend/public/fonts/hanken-grotesk-var.woff2) format('woff2');font-weight:400 800}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 HG,system-ui;color:var(--ink);background:var(--c60);display:grid;grid-template-columns:220px 1fr;height:860px;overflow:hidden}
+.rail{border-right:1px solid var(--line);background:var(--surface);padding:14px 10px;display:grid;align-content:start;gap:4px}
+.logo{display:flex;gap:8px;align-items:center;font-weight:700;padding:0 6px 12px}.logo i{width:24px;height:14px;background:radial-gradient(circle at 7px 7px,var(--c30) 6.6px,transparent 7px),radial-gradient(circle at 17px 7px,var(--c10) 6.6px,transparent 7px)}
+.th{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;position:relative}
+.th.on{background:color-mix(in srgb,var(--c10) 10%,transparent)}.th.on::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--c10)}
+.gic{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--ink) 7%,transparent);display:grid;place-items:center;font-size:13px}
+.th.on .gic{background:var(--c10);color:var(--on10)}
+.th small{display:block;color:var(--ink-2);font-size:11px}
+.h3{font-size:11px;color:var(--ink-2);padding:12px 8px 4px;letter-spacing:.04em;text-transform:uppercase}
+.owe{color:var(--owes);font-size:11px;font-weight:600}.owed{color:var(--owed);font-size:11px;font-weight:600}
+main{overflow:hidden}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid var(--line)}
+.bell{position:relative;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
+.bell b{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:var(--c10);color:var(--on10);font-size:10px;display:grid;place-items:center;padding:0 4px;box-shadow:0 0 0 2px var(--c60)}
+.me{width:40px;height:40px;border-radius:50%;background:#2f4a42;color:#bfe9d6;display:grid;place-items:center;font-weight:700;font-size:13px;box-shadow:0 0 0 2px var(--c60),0 0 0 4px var(--c10)}
+.wrap{display:grid;grid-template-columns:1fr 330px;gap:22px;padding:22px 24px}
+.col{display:grid;gap:14px;align-content:start}
+.hero{border-radius:18px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.hero .band{height:4px;background:var(--c10)}
+.hero .in{display:flex;gap:16px;align-items:center;padding:18px}
+.big{width:64px;height:64px;border-radius:50%;background:#2f4a42;color:#bfe9d6;display:grid;place-items:center;font-size:22px;font-weight:700}
+.hero h1{margin:0;font-size:20px}.hero p{margin:2px 0 0;color:var(--ink-2);font-size:13px}
+.btn{margin-left:auto;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);display:flex;align-items:center;font-size:13px}
+.grp{border-radius:16px;background:var(--surface);border:1px solid var(--line);overflow:hidden;position:relative}
+.grp::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,var(--c10),transparent 70%)}
+.grp h2{margin:0;padding:14px 16px 6px;font-size:12px;color:var(--ink-2);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.ri{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c10) 14%,transparent);color:var(--c10-ink);font-size:13px}
+.row .v{margin-left:auto;color:var(--ink-2);font-size:13px;display:flex;gap:8px;align-items:center}
+.chev{color:var(--ink-2)}
+.sw{width:36px;height:21px;border-radius:11px;background:var(--c30);position:relative}.sw::after{content:"";position:absolute;top:2.5px;left:17.5px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:var(--line)}.sw.off::after{left:2.5px}
+.seg{position:relative;display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.seg span{position:relative;z-index:1;padding:5px 12px;font-size:12px;color:var(--ink-2)}.seg span.on{color:var(--on30)}
+.seg .blob{position:absolute;top:3px;bottom:3px;left:3px;width:58px;border-radius:999px;background:var(--c30);transition:left .3s}
+.danger .row{color:var(--owes)}
+.note{font-size:12px;color:var(--ink-2);padding:0 4px}
+.demo{border-radius:16px;background:var(--surface);border:1px solid var(--line);padding:14px;position:relative;overflow:hidden}
+.demo::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--c10)}
+.demo h3{margin:0 0 10px;font-size:12px;color:var(--ink-2);font-weight:600}
+.cur{position:relative;display:inline-flex;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.cur span{position:relative;z-index:1;width:56px;height:30px;display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--ink-2)}
+.cur span.on{color:var(--on30)}
+.cur .slide{position:absolute;top:3px;left:59px;width:56px;height:30px;border-radius:999px;background:var(--c30);box-shadow:0 2px 8px -2px #0008}
+.arrow{font-size:11px;color:var(--ink-2);margin-top:6px}
+.bal{display:grid;gap:8px;font-size:13px}.bal div{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:8px}.bal div:first-child{border:0;padding:0}
+.lab{color:var(--ink-2)}
+</style></head>
+<body>
+<aside class="rail">
+  <div class="logo"><i></i>SplitEasy</div>
+  <div class="th"><span class="gic">◎</span><span>Overview<small>3 groups</small></span></div>
+  <div class="h3">Groups</div>
+  <div class="th on"><span class="gic">✈</span><span>Lisbon trip<small class="owed">You're owed €435</small></span></div>
+  <div class="th"><span class="gic">⌂</span><span>Flat 4B<small class="owed">You're owed ₹29,140</small></span></div>
+  <div class="th"><span class="gic">🍴</span><span>Friday dinners<small class="owe">You owe $16</small></span></div>
+</aside>
+<main>
+  <div class="top"><span class="bell">🔔<b>2</b></span><span class="me">MR</span></div>
+  <div class="wrap">
+    <div class="col">
+      <div class="hero"><div class="band"></div><div class="in"><span class="big">MR</span><div><h1>Maya Rao</h1><p>maya.demo@example.test · Member since Dec 2026</p></div><span class="btn">Edit profile</span></div></div>
+      <div class="grp"><h2>Preferences</h2>
+        <div class="row"><span class="ri">◐</span>Theme<span class="v"><span class="seg"><span class="blob"></span><span class="on">System</span><span>Light</span><span>Dark</span></span></span></div>
+        <div class="row"><span class="ri">●</span>Colours<span class="v">Plum &amp; Apricot <span class="chev">›</span></span></div>
+        <div class="row"><span class="ri">文</span>Language<span class="v">English <span class="chev">›</span></span></div>
+        <div class="row"><span class="ri">₹</span>Default currency<span class="v">INR <span class="chev">›</span></span></div>
+        <div class="row"><span class="ri">≈</span>Reduce motion<span class="v"><span class="sw off"></span></span></div>
+      </div>
+      <div class="grp"><h2>Notifications</h2>
+        <div class="row"><span class="ri">🧾</span>Expenses<span class="v"><span class="sw"></span></span></div>
+        <div class="row"><span class="ri">⇄</span>Settlements<span class="v"><span class="sw"></span></span></div>
+        <div class="row"><span class="ri">👥</span>Group changes<span class="v"><span class="sw"></span></span></div>
+      </div>
+      <div class="grp"><h2>Account &amp; security</h2>
+        <div class="row"><span class="ri">✉</span>Email<span class="v">Not verified · Verify <span class="chev">›</span></span></div>
+        <div class="row"><span class="ri">🔑</span>Password<span class="v">Change <span class="chev">›</span></span></div>
+        <div class="row"><span class="ri">💻</span>Devices<span class="v">2 signed in <span class="chev">›</span></span></div>
+        <div class="row"><span class="ri">⬇</span>Export my data<span class="v"><span class="chev">›</span></span></div>
+      </div>
+      <div class="grp danger"><div class="row">Sign out</div><div class="row">Close account</div></div>
+    </div>
+    <div class="col">
+      <div class="demo"><h3>Currency switch: one highlight that slides</h3>
+        <div class="cur"><span>€</span><span class="on">₹ INR</span><span>$</span><span>More</span><i class="slide"></i></div>
+        <div class="arrow">Order stays fixed; the dark pill glides from € to ₹ (spring easing).</div></div>
+      <div class="demo"><h3>Balances in words, not + / −</h3>
+        <div class="bal"><div><span class="lab">Lisbon trip</span><span class="owed">You're owed €435.45</span></div><div><span class="lab">Friday dinners</span><span class="owe">You owe $16.00</span></div><div><span class="lab">Flat 4B</span><span><span class="owed">You're owed ₹29,140</span> · <span class="owe">you owe $6</span></span></div></div></div>
+      <div class="demo"><h3>Accent use</h3><div class="note">Accent top line on cards, accent bar + tinted background on the active rail item, accent ring on your avatar, accent dot on unread notifications.</div></div>
+      <div class="demo"><h3>Group settings icon</h3><div class="note">The brightness-like icon becomes a gear (⚙).</div></div>
+    </div>
+  </div>
+</main>
+</body></html>

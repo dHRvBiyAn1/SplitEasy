@@ -280,57 +280,8 @@
 .xdetail__del:hover {
   color: var(--neg-strong);
 }
-.xrefunds {
-  margin: 6px 0 0;
-  padding-left: 16px;
-}
-.xrefund-form {
-  display: grid;
-  gap: 8px;
-  padding-top: 8px;
-}
-.xrefund-form input {
-  width: 100%;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--ink);
-}
 
 // ── system lines: undo, empty ──
-.gd__undo {
-  align-self: center;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 6px 12px;
-  border: 1px dashed var(--line);
-  border-radius: 999px;
-  color: var(--ink2);
-  font-size: 13px;
-}
-.gd__undo span {
-  text-decoration: line-through;
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-}
-.gd__undo button {
-  min-height: 0;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--accent-text);
-  font: 700 13px var(--font-ui);
-  cursor: pointer;
-}
-.gd__undo button:hover {
-  text-decoration: underline;
-}
-.gd__undo button:disabled {
-  opacity: 0.5;
-}
 .gd__empty {
   align-self: center;
   margin: 40px 0;
@@ -342,21 +293,6 @@
 }
 .msgs > .dc-btn-outline {
   align-self: center;
-}
-.gd__history,
-.gd__recovery {
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-.gd__snapshot {
-  margin-block: var(--sp-3);
-  padding: var(--sp-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
 }
 
 // ── composer ──
@@ -416,12 +352,22 @@
   padding: 16px;
 }
 .gd__pills {
+  position: relative;
+  overflow: hidden;
   display: grid;
   gap: 0;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
+}
+.gd__pills::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), transparent 75%);
+  pointer-events: none;
 }
 .pill {
   display: grid;
@@ -470,9 +416,57 @@
 .pill--overall strong {
   display: block;
   margin-top: 4px;
-  font-size: 26px;
+  font-size: 22px;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1.2;
+}
+.pill__label {
+  color: var(--on-feature2);
+  font-size: 12px;
+}
+// Notes: every change to the group, shown in the conversation.
+.xnote {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 92%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface2);
+  color: var(--ink2);
+  font-size: 13px;
+}
+.xnote app-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--accent-text);
+}
+.xnote b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.xnote--gone {
+  border: 1px dashed var(--line);
+  background: none;
+}
+.xnote button {
+  min-height: 0;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 700 13px var(--font-ui);
+  cursor: pointer;
+}
+.xnote button:hover {
+  text-decoration: underline;
+}
+.sys {
+  align-self: center;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink2);
 }
 
 @media (min-width: 1025px) {
@@ -483,6 +477,7 @@
     border-right: 1px solid var(--line);
   }
   .gd__side {
+    padding-top: 68px;
     position: sticky;
     top: 0;
     max-height: 100dvh;

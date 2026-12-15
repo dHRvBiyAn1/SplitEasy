@@ -114,12 +114,6 @@ class ActivityNotificationIntegrationTest extends AbstractIntegrationTest {
     payment.put("currency", "USD");
     payment.put("paidOn", "2026-03-02");
     send(bob, jsonPost(base + "/payments", payment), 201);
-    send(
-        alice,
-        jsonPost(
-            base + "/expenses/" + id + "/refunds",
-            Map.of("amountMinor", 50, "currency", "USD", "refundedOn", "2026-03-02")),
-        201);
     send(alice, jsonPost(base + "/archive", Map.of()), 200);
     send(alice, jsonPost(base + "/unarchive", Map.of()), 200);
 
@@ -127,7 +121,6 @@ class ActivityNotificationIntegrationTest extends AbstractIntegrationTest {
         .containsExactly(
             "GROUP_UNARCHIVED",
             "GROUP_ARCHIVED",
-            "REFUND_CREATED",
             "PAYMENT_CREATED",
             "EXPENSE_RESTORED",
             "EXPENSE_DELETED",
@@ -137,8 +130,8 @@ class ActivityNotificationIntegrationTest extends AbstractIntegrationTest {
             "MEMBER_ADDED");
     // Alice recorded all but Bob's payment; Bob (own payment) and Carol saw the rest.
     assertThat(unread(alice)).isEqualTo(1);
-    assertThat(unread(bob)).isEqualTo(9);
-    assertThat(unread(carol)).isEqualTo(9);
+    assertThat(unread(bob)).isEqualTo(8);
+    assertThat(unread(carol)).isEqualTo(8);
     var first = send(alice, get("/api/activity?groupId=" + g + "&limit=1"), 200);
     assertThat(first.path("items").get(0).path("actor").path("displayName").asText())
         .isEqualTo("Alice");

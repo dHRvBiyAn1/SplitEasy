@@ -9,7 +9,7 @@ export interface AnalyticsFilter {
   groupBy: AnalyticsGroupBy;
 }
 
-/** Refunds are already subtracted, so any value can be negative. */
+/** Values can be negative when a period nets out below zero. */
 export interface AnalyticsRow {
   currency: Currency;
   key: string;

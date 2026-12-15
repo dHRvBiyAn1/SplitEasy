@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -58,7 +59,10 @@ describe('group presentation ownership', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify({ ignoreCancelled: true }));
+  afterEach(() => {
+    flushNotes(http);
+    http.verify({ ignoreCancelled: true });
+  });
   it.each([GroupDetailComponent, GroupSettingsComponent])(
     'cancels prior group reads before rendering the next route (%s)',
     (component) => {

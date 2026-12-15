@@ -3,7 +3,6 @@ package com.spliteasy.activity;
 import com.spliteasy.dto.common.UserSummary;
 import com.spliteasy.dto.expense.ExpenseResponse;
 import com.spliteasy.dto.payment.PaymentResponse;
-import com.spliteasy.dto.payment.RefundResponse;
 import com.spliteasy.repository.UserRepository;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -47,21 +46,6 @@ public class ActivityRecorder {
     summary.put("payee", after.payee());
     summary.put("version", after.version());
     record(group, "PAYMENT_" + action, after.id(), actor, summary);
-  }
-
-  public void refund(String action, UserSummary actor, RefundResponse after) {
-    UUID group =
-        jdbc.sql("SELECT group_id FROM expenses WHERE id=?")
-            .param(after.expenseId())
-            .query(UUID.class)
-            .single();
-    var summary = new LinkedHashMap<String, Object>();
-    summary.put("amountMinor", after.amountMinor());
-    summary.put("currency", after.currency());
-    summary.put("payee", after.receivedBy());
-    summary.put("expenseId", after.expenseId());
-    summary.put("version", after.version());
-    record(group, "REFUND_" + action, after.id(), actor, summary);
   }
 
   /** Group lifecycle and roster events; {@code member} is the person added/removed/left, if any. */
@@ -118,9 +102,7 @@ public class ActivityRecorder {
     String preference =
         kind.startsWith("EXPENSE_") || kind.startsWith("COMMENT_")
             ? "expenses"
-            : kind.startsWith("PAYMENT_")
-                    || kind.startsWith("REFUND_")
-                    || kind.startsWith("BALANCE_")
+            : kind.startsWith("PAYMENT_") || kind.startsWith("BALANCE_")
                 ? "payments"
                 : "group_changes";
     jdbc.sql(

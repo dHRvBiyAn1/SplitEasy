@@ -1,4 +1,7 @@
-import { apiPath } from './api.service';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { API_BASE_URL, ApiService, apiPath } from './api.service';
 
 describe('API request boundary', () => {
   it.each(['/api', 'https://api.split-easy.io/api'])(
@@ -14,6 +17,25 @@ describe('API request boundary', () => {
       expect(apiPath('https://api.split-easy.io.evil/api/groups', base)).toBeNull();
       expect(apiPath('https://api.split-easy.io@evil.example/api/groups', base)).toBeNull();
       expect(apiPath('https://user:password@api.split-easy.io/api/groups', base)).toBeNull();
+    },
+  );
+});
+
+describe('multi-currency contract headers', () => {
+  it.each(['/activity?groupId=g', '/activity', '/notifications', '/notifications/unread-count'])(
+    'sends the ledger version on %s so non-USD groups are not refused',
+    (path) => {
+      TestBed.configureTestingModule({
+        providers: [
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: API_BASE_URL, useValue: '/api' },
+        ],
+      });
+      TestBed.inject(ApiService).get(path).subscribe();
+      const request = TestBed.inject(HttpTestingController).expectOne('/api' + path);
+      expect(request.request.headers.get('X-Ledger-Version')).toBe('2');
+      request.flush({});
     },
   );
 });

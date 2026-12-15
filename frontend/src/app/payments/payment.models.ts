@@ -76,31 +76,3 @@ export interface CorrectPaymentRequest {
   note: string | null;
   expectedVersion: number;
 }
-
-export interface RefundShare {
-  user: ParticipantSummary;
-  shareMinor: number;
-  currency: Currency;
-}
-
-export interface RefundResponse {
-  id: string;
-  expenseId: string;
-  amountMinor: number;
-  currency: Currency;
-  receivedBy: ParticipantSummary;
-  refundedOn: string;
-  note: string | null;
-  recordedBy: UserSummary | null;
-  createdAt: string;
-  version: number;
-  deletedAt: string | null;
-  participants: RefundShare[];
-}
-
-export interface RecordRefundRequest {
-  amountMinor: number;
-  currency: Currency;
-  refundedOn: string;
-  note?: string | null;
-}

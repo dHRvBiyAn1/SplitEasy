@@ -69,6 +69,7 @@ describe('profile language', () => {
     expect(text()).toContain('Edit profile');
     expect(document.documentElement.lang).toBe('en');
     http.match('/api/me'); // the account reloads its profile after a session reset
+    http.match('/api/me/notification-preferences');
     http.verify();
   });
 

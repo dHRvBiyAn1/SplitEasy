@@ -1,8 +1,7 @@
-# Payment corrections and expense refunds (B01)
+# Payment corrections (B01)
 
-B01 gives a recorded settlement the detail a ledger entry needs, makes it correctable without
-rewriting history, and adds the one money movement the ledger could not express: money coming back
-out of an expense. It does not move money, settle across groups (B02), or recover a deleted group.
+B01 gives a recorded settlement the detail a ledger entry needs, and makes it correctable without
+rewriting history. It does not move money, settle across groups (B02), or recover a deleted group.
 
 ## What a settlement now records
 
@@ -23,7 +22,7 @@ recorder was captured reports `null` rather than a guess.
 
 A settlement has **no viewer-scoped field**. Any member of the group reads exactly the document the
 recorder received, `recordedBy` included — there is no redaction by viewer, which is what lets a
-payee see a correction the other party made. Same for a refund.
+payee see a correction the other party made.
 
 Timestamps are **storage-faithful**: `createdAt` is truncated to microseconds before the row is
 written, so a create receipt is byte-identical to a later read of the same entry. PostgreSQL
@@ -63,53 +62,11 @@ An undone settlement keeps its row and its revisions and is excluded from every 
 pairwise view, dashboard total, activity feed and departure check. `operationId` on correct, undo and
 restore is attribution, not a replay contract — `expectedVersion` already makes a repeat 409.
 
-## Refunds
-
-A refund is money returned out of one expense. It is a separate, properly modelled entry with a
-positive validated amount and a reference to the expense it refunds; no existing positive-amount
-CHECK is relaxed anywhere, and no amount is stored negative.
-
-| Route | Contract |
-|---|---|
-| `GET /expenses/{e}/refunds` | live refunds on the expense |
-| `POST /expenses/{e}/refunds` | record one, keyed |
-| `DELETE /expenses/{e}/refunds/{r}?expectedVersion=` | recoverable undo, 204 |
-| `GET /expenses/{e}/refunds/{r}/history` | attributable revisions |
-
-A refund **carries no split input of its own**: a split input would let a caller invent an
-allocation the expense never had. Its economics are the exact reverse of that expense's own
-allocation. The server distributes the amount pro rata over the expense's stored `share_cents` —
-`floor(amount × share / total)`, computed with `BigInteger` — and gives the leftover minor units to
-the receiving payer under the same remainder rule every split strategy uses, so the allocation sums
-exactly to the refund. The allocation is **stored**, not re-derived on read: a later expense
-correction must not silently restate a refund that already happened.
-
-`receivedBy` is the expense's payer at the moment of the refund, stored explicitly rather than
-followed through later edits.
-
-Readers subtract refunds: `paid[receivedBy] −= amount` and `owed[p] −= allocation[p]`, per currency.
-Because the allocations sum to the amount, group balances still sum to zero and each debt
-`p → receivedBy` falls by `allocation[p]`. Balances, canonical and raw obligations, pairwise views,
-People, settlement rows, departure checks and a group's gross spend all net refunds. Currencies
-never mix: a refund is recorded in the expense's own immutable currency, and a different one is 400.
-
-Validation: positive, within the catalogue bounds, and at most the expense's amount minus its live
-refunds — more is 400 and states the remainder, with the ledger unchanged. The expense must be active
-(404 otherwise) and its payer and every share participant currently active (409 with re-add
-guidance).
-
-`operationId` is a real keyed retry, claimed through the V12 `create_operations` table: an identical
-repeat returns the original 201 without reversing twice, and a changed intent under the same key is
-409.
-
-**B01 has no refund edit or restore route.** Correct a wrong refund by undoing it and recording a
-new one; the undone refund and its revisions are retained.
-
 ## Authorization
 
 Every route is group-scoped and checks membership *before* loading by id, so a non-member gets 403
 even for an id that does not exist — 403 before 404, uniformly. Group authorization stays flat, as
-it is for expenses: any active member may correct, undo or restore a settlement, or record a refund.
+it is for expenses: any active member may correct, undo or restore a settlement.
 The recorder is captured on every revision, so a flat rule still produces an attributable record.
 
 ## Rollout
@@ -119,10 +76,15 @@ timestamps are untouched. It also relaxes V9's paired-null operation check to "a
 attributable", so the real recorder can be stored on an unkeyed payment.
 
 **Drain old backends before V20 payments are written.** An old binary's payment aggregates have no
-`deleted_at` filter, so it counts an undone settlement, and it cannot see refunds at all — its
-balances would be wrong in both directions.
+`deleted_at` filter, so it counts an undone settlement.
 
-Keep the schema on rollback. Rolling the application back after corrections or refunds exist hides
-the corrections and silently restores the pre-refund balances; recovery is a forward fix, never an
+Keep the schema on rollback. Rolling the application back after corrections exist hides
+the corrections; recovery is a forward fix, never an
 old payment-reading binary. Dropping the columns or tables destroys audit history that exists
 nowhere else.
+
+## Refunds removed
+
+The expense refund feature (endpoints, DTOs, balance/obligation/history/search/analytics handling
+and `REFUND_*` activity) has been removed from the application. The V20 refund tables and the
+`ledger_revisions.refund_id` column remain in the database, unused; do not drop them.

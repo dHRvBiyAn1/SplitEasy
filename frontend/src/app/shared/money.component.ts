@@ -14,7 +14,8 @@ export function formatMoney(minor: number, net = false, currency: Currency = 'US
   const text = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
-    currencyDisplay: currency === 'USD' ? 'symbol' : 'code',
+    // Symbols read naturally side by side: $12 + ₹1,500 (KWD has no symbol and stays a code).
+    currencyDisplay: 'narrowSymbol',
     minimumFractionDigits: exponent,
     maximumFractionDigits: exponent,
   })
@@ -50,6 +51,42 @@ export class MoneyComponent {
   readonly minor = input.required<number>();
   readonly net = input(false);
   readonly currency = input<Currency>('USD');
-  readonly text = computed(() => formatMoney(this.minor(), this.net(), this.currency()));
-  readonly long = computed(() => this.text().length > 13);
+  /**
+   * A balance reads in words, never with + or −: "You're owed €12.00", "You owe $4.00", "All square".
+   * Plain totals (net off) stay a bare amount.
+   */
+  readonly text = computed(() => {
+    const minor = this.minor();
+    if (!this.net()) return formatMoney(minor, false, this.currency());
+    if (minor === 0) return translate('dashboard.allSquare');
+    const amount = formatMoney(Math.abs(minor), false, this.currency());
+    return `${translate(minor > 0 ? 'dashboard.youReOwed' : 'dashboard.youOwe')} ${amount}`;
+  });
+  readonly long = computed(() => formatMoney(this.minor(), false, this.currency()).length > 13);
+}
+
+/** Several currencies on one line, each formatted exactly: `+$12.00 + ₹1,500.00`. Currencies are never converted. */
+@Component({
+  selector: 'app-money-list',
+  imports: [MoneyComponent],
+  template: `@for (t of shown(); track t.currency; let first = $first) {
+    @if (!first) {
+      <span class="sep" aria-hidden="true">{{ net() ? ' · ' : ' + ' }}</span>
+    }
+    <app-money [minor]="t.minor" [currency]="t.currency" [net]="net()" />
+  }`,
+  styles:
+    ':host{display:inline-flex;flex-wrap:wrap;align-items:baseline;column-gap:2px}.sep{opacity:.6}',
+})
+export class MoneyListComponent {
+  readonly items = input.required<readonly { currency?: Currency; minor: number }[]>();
+  readonly net = input(false);
+  /** Zero currencies are hidden unless everything is zero, so a settled group still reads 0. */
+  protected readonly shown = computed(() => {
+    const all = this.items()
+      .map((t) => ({ currency: t.currency ?? ('USD' as Currency), minor: t.minor }))
+      .sort((a, b) => a.currency.localeCompare(b.currency));
+    const open = all.filter((t) => t.minor !== 0);
+    return open.length ? open : all.slice(0, 1);
+  });
 }

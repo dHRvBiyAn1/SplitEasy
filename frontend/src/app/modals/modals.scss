@@ -28,6 +28,24 @@
   gap: 12px;
 }
 
+.mform__group {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.mform__group strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+// Amount and its currency stay side by side, even on narrow screens.
+.mform__grid2.mform__amountrow {
+  grid-template-columns: 2fr 1fr;
+  align-items: end;
+}
+
 .mform__error {
   margin: 0;
   font-size: 13px;
@@ -516,7 +534,7 @@
   box-shadow: inset 0 1px var(--shine);
 }
 @media (max-width: 580px) {
-  .mform__grid2 {
+  .mform__grid2:not(.mform__amountrow) {
     grid-template-columns: 1fr;
   }
   .mform__foot {
@@ -607,7 +625,7 @@
   color: var(--ink2);
 }
 @media (max-width: 700px) {
-  .mform__grid2 {
+  .mform__grid2:not(.mform__amountrow) {
     grid-template-columns: 1fr;
   }
 }

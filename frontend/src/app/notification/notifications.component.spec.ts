@@ -106,10 +106,6 @@ describe('notifications', () => {
   it('saves a preference and restores the switch when saving fails', async () => {
     const fixture = TestBed.createComponent(NotificationPreferencesComponent);
     fixture.detectChanges();
-    http.expectNone('/api/me/notification-preferences');
-    const details = fixture.nativeElement.querySelector('details') as HTMLDetailsElement;
-    details.open = true;
-    details.dispatchEvent(new Event('toggle'));
     http
       .expectOne('/api/me/notification-preferences')
       .flush({ expenses: true, payments: true, groupChanges: true });

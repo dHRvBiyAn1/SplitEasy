@@ -16,8 +16,8 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * P04 read model over the same active entries as the H05 CSV (expenses, plus refunds on their own
- * refund date), so totals reconcile with an export of the same filter.
+ * P04 read model over the same active expenses as the H05 CSV, so totals reconcile with an export
+ * of the same filter.
  */
 @Service
 @RequiredArgsConstructor
@@ -79,14 +79,7 @@ public class AnalyticsService {
                            WHERE ep.expense_id=e.id AND ep.user_id IN (SELECT participant_id FROM me)),0) AS my_share,
                  COALESCE((SELECT sum(c.amount_cents) FROM expense_contributions c
                            WHERE c.expense_id=e.id AND c.participant_id IN (SELECT participant_id FROM me)),0) AS my_paid
-          FROM expenses e WHERE e.deleted_at IS NULL AND e.group_id IN (SELECT id FROM scope)
-          UNION ALL
-          SELECT r.currency,r.refunded_on,re.category,re.paid_by,-r.amount_cents,
-                 -COALESCE((SELECT sum(rp.share_cents) FROM expense_refund_participants rp
-                            WHERE rp.refund_id=r.id AND rp.participant_id IN (SELECT participant_id FROM me)),0),
-                 -CASE WHEN r.received_by IN (SELECT participant_id FROM me) THEN r.amount_cents ELSE 0 END
-          FROM expense_refunds r JOIN expenses re ON re.id=r.expense_id
-          WHERE r.deleted_at IS NULL AND re.deleted_at IS NULL AND r.group_id IN (SELECT id FROM scope)),
+          FROM expenses e WHERE e.deleted_at IS NULL AND e.group_id IN (SELECT id FROM scope)),
         t AS (SELECT currency,%s AS key,sum(total)::bigint AS total,sum(my_share)::bigint AS my_share,
                      sum(my_paid)::bigint AS my_paid
               FROM entries WHERE TRUE%s GROUP BY currency,%s)

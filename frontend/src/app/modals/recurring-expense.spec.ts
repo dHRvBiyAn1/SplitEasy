@@ -1,3 +1,4 @@
+import { pickDropdown } from '../testing/dropdown';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -77,9 +78,7 @@ describe('repeat control on a new group expense', () => {
     type('#ne-desc', 'Rent');
     type('#ne-amt', '10');
     type('#ne-date', '2026-03-01');
-    const repeat = root.querySelector<HTMLSelectElement>('#ne-repeat')!;
-    repeat.value = 'MONTHLY';
-    repeat.dispatchEvent(new Event('change', { bubbles: true }));
+    pickDropdown(root, '#ne-repeat', 'MONTHLY');
     fixture.detectChanges();
     submit();
     const req = http.expectOne({ method: 'POST', url: '/api/groups/g/recurring' });
@@ -97,9 +96,7 @@ describe('repeat control on a new group expense', () => {
     type('#ne-desc', description);
     type('#ne-amt', '10');
     type('#ne-date', '2026-03-01');
-    const repeat = root.querySelector<HTMLSelectElement>('#ne-repeat')!;
-    repeat.value = 'MONTHLY';
-    repeat.dispatchEvent(new Event('change', { bubbles: true }));
+    pickDropdown(root, '#ne-repeat', 'MONTHLY');
     fixture.detectChanges();
   }
 

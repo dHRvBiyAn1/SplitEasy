@@ -8,6 +8,7 @@ import { SessionService } from './session.service';
 import { AuthService } from './auth.service';
 import { authInterceptor } from './auth.interceptor';
 import { storeTestSession, testAuthResponse, testJwt } from './auth-test-fixture';
+import { settleNotificationPrefs } from '../../testing/profile-requests';
 
 const alice = { id: 'alice', displayName: 'Alice', email: 'alice@example.com' };
 const bob = { id: 'bob', displayName: 'Bob', email: 'bob@example.com' };
@@ -51,7 +52,10 @@ describe('cross-tab authentication ownership', () => {
     storeTestSession(alice);
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    settleNotificationPrefs(http);
+    http.verify();
+  });
 
   it('keeps an old draft on its own bearer until marker delivery, then cancels it and restores the replacement account', () => {
     const fixture = TestBed.createComponent(ProfileComponent);

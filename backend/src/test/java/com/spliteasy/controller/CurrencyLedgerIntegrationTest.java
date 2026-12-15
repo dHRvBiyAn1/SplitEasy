@@ -555,4 +555,164 @@ class CurrencyLedgerIntegrationTest extends AbstractIntegrationTest {
     assertThat(expense.path("amountCents").asLong()).isEqualTo(1234);
     assertThat(expense.path("participants").get(0).path("shareMinor").asLong()).isEqualTo(1234);
   }
+
+  private tools.jackson.databind.JsonNode put(
+      String path, String token, Map<String, Object> body, int status) throws Exception {
+    var result =
+        mockMvc
+            .perform(
+                org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(path)
+                    .header("X-Ledger-Version", "2")
+                    .header("X-Participant-Version", "1")
+                    .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                    .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                    .content(json(body)))
+            .andExpect(status().is(status))
+            .andReturn();
+    return objectMapper.readTree(result.getResponse().getContentAsString());
+  }
+
+  private Map<String, Long> netsByCurrency(Ledger ledger) throws Exception {
+    Map<String, Long> out = new java.util.TreeMap<>();
+    for (var b : read(ledger, "/balances").path("balances")) {
+      out.merge(b.path("currency").asText(), b.path("netMinor").asLong(), Long::sum);
+    }
+    return out;
+  }
+
+  private Map<String, Long> aliceNets(Ledger ledger) throws Exception {
+    Map<String, Long> out = new java.util.TreeMap<>();
+    for (var b : read(ledger, "/balances").path("balances")) {
+      if (b.path("user").path("id").asText().equals(ledger.alice().user().id().toString())) {
+        out.put(b.path("currency").asText(), b.path("netMinor").asLong());
+      }
+    }
+    return out;
+  }
+
+  @Test
+  void expenseCurrencyCanChangeOnEditAndBalancesFollowWithRevisionHistory() throws Exception {
+    var ledger = ledger("currency-edit");
+    expense(ledger, "USD", 2000, ledger.alice().user().id());
+    var original = read(ledger, "/expenses").get(0);
+    assertThat(aliceNets(ledger)).containsEntry("USD", 1000L);
+
+    var edited =
+        put(
+            "/api/groups/" + ledger.groupId() + "/expenses/" + original.path("id").asText(),
+            ledger.alice().accessToken(),
+            Map.of(
+                "description",
+                "Now rupees",
+                "amountMinor",
+                150000,
+                "currency",
+                "INR",
+                "paidByUserId",
+                ledger.alice().user().id(),
+                "expectedVersion",
+                original.path("version").asLong()),
+            200);
+    assertThat(edited.path("currency").asText()).isEqualTo("INR");
+    assertThat(edited.path("amountMinor").asLong()).isEqualTo(150000L);
+
+    assertThat(aliceNets(ledger)).containsEntry("INR", 75000L).doesNotContainKey("USD");
+    for (long sum : netsByCurrency(ledger).values()) {
+      assertThat(sum).isZero();
+    }
+
+    var revisions = read(ledger, "/expenses/" + original.path("id").asText() + "/history");
+    var last = revisions.get(revisions.size() - 1);
+    assertThat(last.path("action").asText()).isEqualTo("REPLACED");
+    assertThat(last.path("before").path("currency").asText()).isEqualTo("USD");
+    assertThat(last.path("after").path("currency").asText()).isEqualTo("INR");
+  }
+
+  @Test
+  void staleVersionWithACurrencyChangeConflictsAndChangesNothing() throws Exception {
+    var ledger = ledger("currency-edit-stale");
+    expense(ledger, "USD", 2000, ledger.alice().user().id());
+    var original = read(ledger, "/expenses").get(0);
+    put(
+        "/api/groups/" + ledger.groupId() + "/expenses/" + original.path("id").asText(),
+        ledger.alice().accessToken(),
+        Map.of(
+            "description",
+            "Stale",
+            "amountMinor",
+            150000,
+            "currency",
+            "INR",
+            "paidByUserId",
+            ledger.alice().user().id(),
+            "expectedVersion",
+            original.path("version").asLong() + 7),
+        409);
+    assertThat(read(ledger, "/expenses").get(0)).isEqualTo(original);
+    assertThat(aliceNets(ledger)).containsEntry("USD", 1000L).doesNotContainKey("INR");
+  }
+
+  @Test
+  void personalLedgerExpenseCanChangeCurrencyToo() throws Exception {
+    var ledger = ledger("currency-edit-personal");
+    for (var pair :
+        java.util.List.of(
+            java.util.List.of(ledger.alice(), ledger.bob()),
+            java.util.List.of(ledger.bob(), ledger.alice()))) {
+      mockMvc
+          .perform(
+              jsonPost(
+                      "/api/friends",
+                      Map.of("groupId", ledger.groupId(), "participantId", pair.get(1).user().id()))
+                  .header(HttpHeaders.AUTHORIZATION, bearer(pair.get(0).accessToken()))
+                  .header("X-Ledger-Version", "2")
+                  .header("X-Participant-Version", "1"))
+          .andExpect(status().isOk());
+    }
+    var created =
+        objectMapper.readTree(
+            mockMvc
+                .perform(
+                    jsonPost(
+                            "/api/friends/" + ledger.bob().user().id() + "/expenses",
+                            Map.of(
+                                "description",
+                                "Coffee",
+                                "amountMinor",
+                                600,
+                                "currency",
+                                "USD",
+                                "paidByUserId",
+                                ledger.alice().user().id(),
+                                "participantUserIds",
+                                java.util.List.of(
+                                    ledger.alice().user().id(), ledger.bob().user().id())))
+                        .header(HttpHeaders.AUTHORIZATION, bearer(ledger.alice().accessToken()))
+                        .header("X-Ledger-Version", "2")
+                        .header("X-Participant-Version", "1"))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString());
+    var edited =
+        put(
+            "/api/friends/" + ledger.bob().user().id() + "/expenses/" + created.path("id").asText(),
+            ledger.alice().accessToken(),
+            Map.of(
+                "description",
+                "Coffee in yen",
+                "amountMinor",
+                900,
+                "currency",
+                "JPY",
+                "paidByUserId",
+                ledger.alice().user().id(),
+                "participantUserIds",
+                java.util.List.of(ledger.alice().user().id(), ledger.bob().user().id()),
+                "expectedVersion",
+                created.path("version").asLong()),
+            200);
+    assertThat(edited.path("currency").asText()).isEqualTo("JPY");
+    assertThat(edited.path("amountMinor").asLong()).isEqualTo(900L);
+  }
 }

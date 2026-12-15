@@ -12,8 +12,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * P01-A read model: active expenses, settlements and refunds of the caller's current, non-deleted
- * groups, ordered like H05 history. Authorization is part of the query (memberships only).
+ * P01-A read model: active expenses and settlements of the caller's current, non-deleted groups,
+ * ordered like H05 history. Authorization is part of the query (memberships only).
  */
 @Repository
 @RequiredArgsConstructor
@@ -47,13 +47,6 @@ public class SearchQuery {
              COALESCE((SELECT max(v.recorded_at) FROM ledger_revisions v WHERE v.payment_id=p.id),p.created_at),
              COALESCE(p.note,''),ARRAY[p.payer_id,p.payee_id]
       FROM payments p WHERE p.deleted_at IS NULL AND p.group_id IN (SELECT id FROM scope)
-      UNION ALL
-      SELECT 'REFUND',r.id,r.group_id,r.refunded_on,re.description,r.currency,r.amount_cents,
-             COALESCE((SELECT max(v.recorded_at) FROM ledger_revisions v WHERE v.refund_id=r.id),r.created_at),
-             re.description || E'\\n' || COALESCE(r.note,''),
-             ARRAY(SELECT rp.participant_id FROM expense_refund_participants rp WHERE rp.refund_id=r.id) || r.received_by
-      FROM expense_refunds r JOIN expenses re ON re.id=r.expense_id
-      WHERE r.deleted_at IS NULL AND re.deleted_at IS NULL AND r.group_id IN (SELECT id FROM scope)
       """;
 
   private static String name(String participant) {

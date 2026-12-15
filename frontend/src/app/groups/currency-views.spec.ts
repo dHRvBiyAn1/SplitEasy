@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { GroupSettingsComponent } from './group-settings.component';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -50,6 +51,7 @@ describe('denominated group views', () => {
   });
   afterEach(() => {
     try {
+      if (http) flushNotes(http);
       http?.verify();
     } finally {
       TestBed.resetTestingModule();
@@ -74,7 +76,7 @@ describe('denominated group views', () => {
     ]);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('.mrow__bal')!.textContent).toContain('JPY');
+    expect(root.querySelector('.mrow__bal')!.textContent).toContain('¥');
     expect(root.querySelector('.mrow__bal')!.textContent).toContain('1,000');
     expect(root.querySelector('.mrow__bal')!.textContent).toContain('$10.00');
     const leave = [...root.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -141,7 +143,8 @@ describe('denominated group views', () => {
     http.expectOne('/api/groups/' + group.id + '/expenses').flush([]);
     fixture.detectChanges();
     const headline = fixture.nativeElement.querySelector('.gd__pills').textContent;
-    expect(headline).toMatch(/KWD\s+All square/);
+    // One line across currencies: a fully settled group reads All square with its zero amount.
+    expect(headline).toContain('All square');
     expect(headline).not.toContain('USD');
   });
 
@@ -168,9 +171,10 @@ describe('denominated group views', () => {
     const headlines = [...fixture.nativeElement.querySelectorAll('.pill--overall')].map(
       (pill: HTMLElement) => pill.textContent,
     );
-    expect(headlines).toHaveLength(2);
-    expect(headlines[0]).toMatch(/JPY\s+You owe\s+JPY\s*500/);
-    expect(headlines[1]).toMatch(/KWD\s+All square/);
+    // One headline for the group: open currencies on one line, settled ones (KWD) left out.
+    expect(headlines).toHaveLength(1);
+    expect(headlines[0]).toMatch(/You owe ¥\s*500/);
+    expect(headlines[0]).not.toContain('KWD');
     expect(headlines.join(' ')).not.toContain('USD');
     expect(headlines.join(' ')).not.toContain('open balances');
   });
@@ -204,7 +208,7 @@ describe('denominated group views', () => {
     ]);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('.gd__pills')!.textContent).toContain('JPY');
+    expect(root.querySelector('.gd__pills')!.textContent).toContain('¥');
     expect(root.querySelector('.gd__pills')!.textContent).toContain('$10.00');
     expect(root.querySelector('.gd__pills')!.textContent).not.toContain('Even overall');
     expect(root.querySelector('.xrow')!.textContent).toMatch(/KWD\s*0\.617/);

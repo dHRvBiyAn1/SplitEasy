@@ -53,7 +53,6 @@
     } @else if (!sections().length) {
       <p>{{ 'analytics.empty' | t }}</p>
     } @else {
-      <p class="note">{{ 'analytics.refundNote' | t }}</p>
       @for (section of sections(); track section.currency) {
         <section class="currency" [attr.aria-labelledby]="'cur-' + section.currency">
           <h2 [id]="'cur-' + section.currency">

@@ -1,3 +1,4 @@
+import { pickDropdown } from '../testing/dropdown';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -137,7 +138,7 @@ describe('expense modal group ownership and overview availability', () => {
     const fixture = openForm();
     const root: HTMLElement = fixture.nativeElement;
     const pendingA = http.expectOne(`/api/groups/${group.id}`);
-    button(root, secondGroup.name).click();
+    fixture.componentInstance.selectGroup(secondGroup.id);
     http.expectOne(`/api/groups/${secondGroup.id}`).flush(secondGroup);
     fixture.detectChanges();
     button(root, 'Bob').click();
@@ -173,13 +174,13 @@ describe('expense modal group ownership and overview availability', () => {
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
       fixture.detectChanges();
-      expect(button(root, 'Save expense').disabled).toBe(false);
-      button(root, secondGroup.name).click();
+      expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
+      fixture.componentInstance.selectGroup(secondGroup.id);
       const nextGroup = http.expectOne(`/api/groups/${secondGroup.id}`);
       fixture.detectChanges();
       expect(root.querySelectorAll('.prow')).toHaveLength(0);
       expect(root.textContent).not.toContain('Noor');
-      expect(button(root, 'Save expense').disabled).toBe(true);
+      expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
       submit(root);
       http.expectNone((r) => r.method === 'POST');
       nextGroup.flush(secondGroup);
@@ -189,7 +190,7 @@ describe('expense modal group ownership and overview availability', () => {
         expect(
           [...root.querySelectorAll<HTMLInputElement>('.prow__val')].every((i) => !i.value),
         ).toBe(true);
-        expect(button(root, 'Save expense').disabled).toBe(true);
+        expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
       }
     },
   );
@@ -200,7 +201,7 @@ describe('expense modal group ownership and overview availability', () => {
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     fillAmount(root);
-    button(root, secondGroup.name).click();
+    fixture.componentInstance.selectGroup(secondGroup.id);
     http
       .expectOne(`/api/groups/${secondGroup.id}`)
       .flush({}, { status: 503, statusText: 'Unavailable' });
@@ -210,7 +211,7 @@ describe('expense modal group ownership and overview availability', () => {
     );
     expect(root.querySelectorAll('.prow')).toHaveLength(0);
     expect(root.textContent).not.toContain('Noor');
-    expect(button(root, 'Save expense').disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
     submit(root);
     http.expectNone((r) => r.method === 'POST');
   });
@@ -226,7 +227,7 @@ describe('expense modal group ownership and overview availability', () => {
     fixture.detectChanges();
     expect(root.querySelector<HTMLInputElement>('#ne-desc')!.value).toBe('Lunch');
     expect(root.querySelector<HTMLInputElement>('#ne-amt')!.value).toBe('12');
-    expect(button(root, 'Save expense').disabled).toBe(false);
+    expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
     http.expectNone((r) => r.method === 'POST');
   });
 
@@ -307,9 +308,9 @@ describe('expense modal group ownership and overview availability', () => {
     const fixture = openForm();
     const root: HTMLElement = fixture.nativeElement;
     const oldA = http.expectOne(`/api/groups/${group.id}`);
-    button(root, secondGroup.name).click();
+    fixture.componentInstance.selectGroup(secondGroup.id);
     const pendingB = http.expectOne(`/api/groups/${secondGroup.id}`);
-    button(root, group.name).click();
+    fixture.componentInstance.selectGroup(group.id);
     http.expectOne(`/api/groups/${group.id}`).flush({ ...group, members: [me] });
     pendingB.flush(secondGroup);
     oldA.flush(group);
@@ -322,14 +323,14 @@ describe('expense modal group ownership and overview availability', () => {
     const fixture = openForm();
     const root: HTMLElement = fixture.nativeElement;
     const oldA = http.expectOne(`/api/groups/${group.id}`);
-    button(root, secondGroup.name).click();
+    fixture.componentInstance.selectGroup(secondGroup.id);
     http.expectOne(`/api/groups/${secondGroup.id}`).flush(secondGroup);
     oldA.flush({}, { status: 503, statusText: 'Unavailable' });
     fillAmount(root);
     fixture.detectChanges();
     expect(root.querySelector('[role=alert]')).toBeNull();
     expect(root.querySelectorAll('.prow')).toHaveLength(3);
-    expect(button(root, 'Save expense').disabled).toBe(false);
+    expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
   });
 
   it('locks an edited expense to its original group and submits the original PUT path', () => {
@@ -338,9 +339,8 @@ describe('expense modal group ownership and overview availability', () => {
     http.expectOne(`/api/groups/${group.id}/expenses/${expense.id}`).flush(expense);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    const anotherGroup = button(root, secondGroup.name);
-    expect(anotherGroup.disabled).toBe(true);
-    anotherGroup.click();
+    expect(root.querySelector('.ef-group')?.textContent).toContain(group.name);
+    expect(button(root, secondGroup.name)).toBeUndefined();
     // The component guard also protects non-button callers.
     fixture.componentInstance.selectGroup(secondGroup.id);
     http.expectNone(`/api/groups/${secondGroup.id}`);
@@ -355,6 +355,54 @@ describe('expense modal group ownership and overview availability', () => {
     http.expectOne('/api/dashboard').flush(emptyOverview);
   });
 
+  it("defaults a new expense to the currency of the group's newest expense", () => {
+    dashboard.ensureLoaded();
+    http.expectOne('/api/dashboard').flush({
+      ...emptyOverview,
+      groups: [{ ...group, memberCount: 2 }],
+      activity: [
+        {
+          id: 'a1',
+          kind: 'EXPENSE',
+          groupId: 'other-group',
+          groupName: 'x',
+          description: 'x',
+          actor: me,
+          counterparty: null,
+          amountMinor: 1,
+          currency: 'GBP',
+          viewerDeltaMinor: 0,
+          category: null,
+          date: '2026-10-18',
+        },
+        {
+          id: 'a2',
+          kind: 'EXPENSE',
+          groupId: group.id,
+          groupName: group.name,
+          description: 'y',
+          actor: me,
+          counterparty: null,
+          amountMinor: 1,
+          currency: 'EUR',
+          viewerDeltaMinor: 0,
+          category: null,
+          date: '2026-10-17',
+        },
+      ],
+    });
+    modal.openExpense(group.id);
+    const fixture = TestBed.createComponent(NewExpenseModalComponent);
+    http.expectOne(`/api/groups/${group.id}`).flush(group);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    const select = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '#ne-currency',
+    )!;
+    expect((fixture.componentInstance as any).currency()).toBe('EUR');
+    expect(select.getAttribute('data-value')).toBe('EUR');
+  });
+
   it('waits for the existing expense before enabling save', () => {
     const fixture = openForm(true);
     http.expectOne(`/api/groups/${group.id}`).flush(group);
@@ -365,12 +413,12 @@ describe('expense modal group ownership and overview availability', () => {
     button(root, 'You').click();
     root.querySelector<HTMLInputElement>('.prow__check')!.click();
     fixture.detectChanges();
-    expect(button(root, 'Save expense').disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
     submit(root);
     http.expectNone((r) => r.method === 'PUT');
     pendingExpense.flush(expense);
     fixture.detectChanges();
-    expect(button(root, 'Save expense').disabled).toBe(false);
+    expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(false);
   });
 
   it('reports a failed expense prefill and keeps saving disabled', () => {
@@ -388,7 +436,7 @@ describe('expense modal group ownership and overview availability', () => {
     expect(root.querySelector('[role=alert]')?.textContent).toContain(
       'Could not load the expense.',
     );
-    expect(button(root, 'Save expense').disabled).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>('button[type=submit]')!.disabled).toBe(true);
     submit(root);
     http.expectNone((r) => r.method === 'PUT');
   });
@@ -473,7 +521,8 @@ describe('expense modal group ownership and overview availability', () => {
         'false',
       ]);
       payerButtons[2]!.click();
-      button('Groceries').click();
+      // Category is the icon box beside the description.
+      pickDropdown(root, '.ef-descrow .dd__trigger', 'GROCERIES');
       button(splitType === 'UNEQUAL' ? 'Unequal' : 'Percent').click();
       fixture.detectChanges();
       expect(payerButtons.map((b) => b!.getAttribute('aria-pressed'))).toEqual([
@@ -481,8 +530,9 @@ describe('expense modal group ownership and overview availability', () => {
         'false',
         'true',
       ]);
-      expect(button('Groceries').getAttribute('aria-pressed')).toBe('true');
-      expect(button('Food & drink').getAttribute('aria-pressed')).toBe('false');
+      expect(root.querySelector('.ef-descrow .dd__trigger')!.getAttribute('data-value')).toBe(
+        'GROCERIES',
+      );
       const inputs = members.map((m) =>
         root.querySelector<HTMLInputElement>(
           `input[aria-label="${payerName(m)} ${splitType === 'UNEQUAL' ? 'exact amount in USD' : 'share in percent'}"]`,
@@ -804,59 +854,35 @@ describe('original split intent in the rendered editor', () => {
     http.expectOne('/api/dashboard').flush(emptyOverview);
   });
 
-  it('accepts positive integer weights and serializes units without dollar conversion', () => {
+  it('offers only Equal, Unequal and Percent and never a group picker', () => {
     TestBed.inject(ModalService).openExpense(group.id);
     const fixture = TestBed.createComponent(NewExpenseModalComponent);
     http.expectOne(`/api/groups/${group.id}`).flush(group);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    for (const [selector, value] of [
-      ['#ne-desc', 'Weighted'],
-      ['#ne-amt', '0.05'],
-    ]) {
-      const input = root.querySelector<HTMLInputElement>(selector)!;
-      input.value = value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    [...root.querySelectorAll<HTMLButtonElement>('.seg button')]
-      .find((b) => b.textContent?.trim() === 'Weights')!
-      .click();
-    fixture.detectChanges();
-    const inputs = root.querySelectorAll<HTMLInputElement>('.prow__val');
-    expect(inputs[0].getAttribute('aria-label')).toContain('weight in whole units');
-    for (const [i, value] of ['1', '2'].entries()) {
-      inputs[i].value = value;
-      inputs[i].dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    fixture.detectChanges();
-    expect(root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled).toBe(false);
-    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    const save = http.expectOne({ method: 'POST', url: `/api/groups/${group.id}/expenses` });
-    expect(save.request.body).toMatchObject({
-      splitType: 'WEIGHTS',
-      amountMinor: 5,
-      currency: 'USD' as const,
-      splits: [
-        { userId: me.id, value: 1 },
-        { userId: other.id, value: 2 },
-      ],
-    });
-    save.flush(expense);
-    http.expectOne('/api/dashboard').flush(emptyOverview);
+    expect(
+      [...root.querySelectorAll<HTMLButtonElement>('.seg button')].map((b) =>
+        b.textContent?.trim(),
+      ),
+    ).toEqual(['Equally', 'Unequal', 'Percent']);
+    expect(root.querySelector('.ef-group')?.textContent).toContain(group.name);
+    expect(root.querySelector('#ne-currency')).not.toBeNull();
   });
 
-  it('edits original signed adjustments and blocks an amount that would create negative shares', () => {
+  it.each([
+    ['WEIGHTS', [1, 2]],
+    ['ADJUSTMENTS', [-50, 50]],
+  ] as const)('opens a %s expense as Unequal with its stored shares', (splitType, inputs) => {
     TestBed.inject(ModalService).openExpense(group.id, expense.id);
     const fixture = TestBed.createComponent(NewExpenseModalComponent);
     http.expectOne(`/api/groups/${group.id}`).flush({ ...group, members: [me, other, third] });
     http.expectOne(`/api/groups/${group.id}/expenses/${expense.id}`).flush({
       ...expense,
       amountMinor: 200,
-      currency: 'USD' as const,
-      splitType: 'ADJUSTMENTS',
+      splitType,
       splits: [
-        { userId: me.id, value: -50 },
-        { userId: other.id, value: 50 },
+        { userId: me.id, value: inputs[0] },
+        { userId: other.id, value: inputs[1] },
       ],
       participants: [
         { user: me, shareMinor: 50 },
@@ -865,148 +891,28 @@ describe('original split intent in the rendered editor', () => {
     });
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    const selected = root.querySelector<HTMLButtonElement>('.seg button[aria-pressed=true]')!;
-    expect(selected.textContent?.trim()).toBe('Adjustments');
-    const inputs = root.querySelectorAll<HTMLInputElement>('.prow__val');
-    expect(inputs[0].value).toBe('-0.50');
-    expect(inputs[0].getAttribute('aria-label')).toContain('adjustment in signed USD');
-    const amount = root.querySelector<HTMLInputElement>('#ne-amt')!;
-    amount.value = '0.50';
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    expect(root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled).toBe(true);
-    expect(root.querySelector('.running')!.textContent).toContain('nonnegative');
-    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    http.expectNone((r) => r.method === 'PUT');
-    amount.value = '2';
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    expect(root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled).toBe(false);
-    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    const save = http.expectOne({
-      method: 'PUT',
-      url: `/api/groups/${group.id}/expenses/${expense.id}`,
-    });
-    expect(save.request.body).toMatchObject({
-      splitType: 'ADJUSTMENTS',
-      splits: [
-        { userId: me.id, value: -50 },
-        { userId: other.id, value: 50 },
-      ],
-    });
-    save.flush(expense);
-    http.expectOne('/api/dashboard').flush(emptyOverview);
-  });
-
-  it.each(['0', '-1', '1.5', '1000000000001'])(
-    'blocks an invalid weight %s before POST',
-    (invalid) => {
-      TestBed.inject(ModalService).openExpense(group.id);
-      const fixture = TestBed.createComponent(NewExpenseModalComponent);
-      http.expectOne(`/api/groups/${group.id}`).flush(group);
-      fixture.detectChanges();
-      const root: HTMLElement = fixture.nativeElement;
-      for (const [selector, value] of [
-        ['#ne-desc', 'Weighted'],
-        ['#ne-amt', '1'],
-      ]) {
-        const input = root.querySelector<HTMLInputElement>(selector)!;
-        input.value = value;
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-      [...root.querySelectorAll<HTMLButtonElement>('.seg button')]
-        .find((b) => b.textContent?.trim() === 'Weights')!
-        .click();
-      fixture.detectChanges();
-      const input = root.querySelector<HTMLInputElement>('.prow__val')!;
-      input.value = invalid;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      fixture.detectChanges();
-      expect(root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled).toBe(true);
-      root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-      http.expectNone((r) => r.method === 'POST');
-    },
-  );
-
-  it('restores whole weights on edit and reuses them when the amount changes', () => {
-    TestBed.inject(ModalService).openExpense(group.id, expense.id);
-    const fixture = TestBed.createComponent(NewExpenseModalComponent);
-    http.expectOne(`/api/groups/${group.id}`).flush({ ...group, members: [me, other, third] });
-    http.expectOne(`/api/groups/${group.id}/expenses/${expense.id}`).flush({
-      ...expense,
-      amountMinor: 5,
-      currency: 'USD' as const,
-      splitType: 'WEIGHTS',
-      splits: [
-        { userId: me.id, value: 1 },
-        { userId: other.id, value: 2 },
-      ],
-      participants: [
-        { user: me, shareMinor: 2 },
-        { user: other, shareMinor: 3 },
-      ],
-    });
-    fixture.detectChanges();
-    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelector('.seg button[aria-pressed=true]')!.textContent?.trim()).toBe(
+      'Unequal',
+    );
     expect([...root.querySelectorAll<HTMLInputElement>('.prow__val')].map((i) => i.value)).toEqual([
-      '1',
-      '2',
+      '0.50',
+      '1.50',
       '',
     ]);
-    const amount = root.querySelector<HTMLInputElement>('#ne-amt')!;
-    amount.value = '0.10';
-    amount.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-    const save = http.expectOne({
-      method: 'PUT',
-      url: `/api/groups/${group.id}/expenses/${expense.id}`,
-    });
-    expect(save.request.body).toMatchObject({
-      splitType: 'WEIGHTS',
-      amountMinor: 10,
-      currency: 'USD' as const,
-      splits: [
-        { userId: me.id, value: 1 },
-        { userId: other.id, value: 2 },
-      ],
-    });
-    save.flush(expense);
-    http.expectOne('/api/dashboard').flush(emptyOverview);
-  });
-
-  it('matches the server UUID remainder recipient for signed one-cent adjustments with payer excluded', () => {
-    const low = { ...other, id: '00000000-0000-0000-0000-000000000001' };
-    const high = { ...third, id: '80000000-0000-0000-0000-000000000002' };
-    TestBed.inject(ModalService).openExpense(group.id, expense.id);
-    const fixture = TestBed.createComponent(NewExpenseModalComponent);
-    http.expectOne(`/api/groups/${group.id}`).flush({ ...group, members: [me, low, high] });
-    http.expectOne(`/api/groups/${group.id}/expenses/${expense.id}`).flush({
-      ...expense,
-      amountMinor: 1,
-      currency: 'USD' as const,
-      splitType: 'ADJUSTMENTS',
-      splits: [
-        { userId: low.id, value: 1 },
-        { userId: high.id, value: -1 },
-      ],
-      participants: [
-        { user: low, shareMinor: 1 },
-        { user: high, shareMinor: 0 },
-      ],
-    });
-    fixture.detectChanges();
-    const root: HTMLElement = fixture.nativeElement;
     expect(root.querySelector<HTMLButtonElement>('[type=submit]')!.disabled).toBe(false);
     root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
     const save = http.expectOne({
       method: 'PUT',
       url: `/api/groups/${group.id}/expenses/${expense.id}`,
     });
-    expect(save.request.body.splits).toEqual([
-      { userId: low.id, value: 1 },
-      { userId: high.id, value: -1 },
-    ]);
+    expect(save.request.body).toMatchObject({
+      splitType: 'UNEQUAL',
+      amountMinor: 200,
+      splits: [
+        { userId: me.id, value: 50 },
+        { userId: other.id, value: 150 },
+      ],
+    });
     save.flush(expense);
     http.expectOne('/api/dashboard').flush(emptyOverview);
   });

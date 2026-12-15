@@ -1,4 +1,8 @@
 import { Frequency } from '../recurring/recurring.models';
+import { GroupArtComponent } from '../shared/group-art.component';
+import { IconComponent, IconName } from '../shared/icon.component';
+import { DropdownComponent, DropdownOption } from '../shared/dropdown.component';
+import { GroupType } from '../dashboard/dashboard.models';
 import { RecurringService } from '../recurring/recurring.service';
 import { formatMoney } from '../shared/money.component';
 import { ProfileService } from '../core/profile.service';
@@ -43,70 +47,77 @@ import { ModalShellComponent } from './modal-shell.component';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { translate } from '../core/i18n/i18n.service';
 
-const CATEGORIES: { value: ExpenseCategory; label: string; ico: string }[] = [
+const CATEGORIES: { value: ExpenseCategory; label: string; icon: IconName }[] = [
   {
     value: 'FOOD_DRINK',
     get label() {
       return translate('newExpenseModal.foodDrink');
     },
-    ico: '☕',
+    icon: 'dining',
   },
   {
     value: 'GROCERIES',
     get label() {
       return translate('newExpenseModal.groceries');
     },
-    ico: '🧺',
+    icon: 'basket',
   },
   {
     value: 'RENT_HOME',
     get label() {
       return translate('newExpenseModal.rentHome');
     },
-    ico: '⌂',
+    icon: 'home',
   },
   {
     value: 'UTILITIES',
     get label() {
       return translate('newExpenseModal.utilities');
     },
-    ico: '⚡',
+    icon: 'bolt',
   },
   {
     value: 'TRAVEL',
     get label() {
       return translate('newExpenseModal.travel');
     },
-    ico: '✈',
+    icon: 'trip',
   },
   {
     value: 'TRANSPORT',
     get label() {
       return translate('newExpenseModal.transport');
     },
-    ico: '🚕',
+    icon: 'car',
   },
   {
     value: 'FUN',
     get label() {
       return translate('newExpenseModal.fun');
     },
-    ico: '✦',
+    icon: 'sparkle',
   },
   {
     value: 'OTHER',
     get label() {
       return translate('groupSettings.other');
     },
-    ico: '◆',
+    icon: 'other',
   },
 ];
 
 @Component({
   selector: 'app-new-expense-modal',
-  imports: [TranslatePipe, ReactiveFormsModule, ModalShellComponent],
+  imports: [
+    TranslatePipe,
+    ReactiveFormsModule,
+    ModalShellComponent,
+    GroupArtComponent,
+    IconComponent,
+    DropdownComponent,
+  ],
   templateUrl: './new-expense-modal.component.html',
-  styleUrl: './modals.scss',
+  styleUrls: ['./modals.scss', './expense-form.scss'],
 })
 export class NewExpenseModalComponent {
   private readonly groups = inject(GroupService);
@@ -123,11 +134,13 @@ export class NewExpenseModalComponent {
     this.precision() === 0 ? '1' : '0.' + '0'.repeat(this.precision() - 1) + '1',
   );
   private currencyChosen = false;
+  private groupCurrency = false;
   freezeCurrencyDefault(): void {
     this.currencyChosen = true;
   }
   selectCurrency(value: string): void {
-    if (this.editId || !CURRENCIES.includes(value as Currency)) return;
+    // Editing may switch currency too; amounts and shares are then read in the new currency.
+    if (!CURRENCIES.includes(value as Currency)) return;
     this.currencyChosen = true;
     this.currency.set(value as Currency);
     this.tick.update((n) => n + 1);
@@ -150,7 +163,82 @@ export class NewExpenseModalComponent {
   protected readonly categories = CATEGORIES;
   protected readonly display = (value: number) => minorToDisplay(value, this.currency());
 
-  protected readonly groupOptions = () => this.dashboard.data()?.groups ?? [];
+  protected readonly groupName = signal('');
+  protected readonly groupType = signal<GroupType>('OTHER');
+
+  protected readonly currencyOptions = computed<DropdownOption[]>(() =>
+    this.currencies.map((code) => {
+      const symbol = this.symbolOf(code);
+      return { value: code, label: symbol === code ? code : `${symbol}  ${code}` };
+    }),
+  );
+  protected get categoryOptions(): DropdownOption[] {
+    return this.categories.map((c) => ({ value: c.value, label: c.label, icon: c.icon }));
+  }
+  protected get repeatOptions(): DropdownOption[] {
+    return (['NEVER', 'DAILY', 'WEEKLY', 'MONTHLY'] as const).map((value) => ({
+      value,
+      label: translate('newExpenseModal.' + value.toLowerCase()),
+    }));
+  }
+
+  /**
+   * Quick currency pills in a fixed order (the group's ledger currencies, then common ones), so the
+   * highlight can slide between them. A currency picked from More takes the last slot.
+   */
+  protected readonly quickCurrencies = computed(() => {
+    const group = this.dashboard.data()?.groups.find((g) => g.id === this.groupId());
+    const used = (group?.totals ?? []).map((t) => t.currency);
+    const picks = [...new Set([...used, 'INR', 'USD', 'EUR'] as Currency[])]
+      .filter((c) => CURRENCIES.includes(c))
+      .slice(0, 3);
+    const current = this.currency();
+    if (!picks.includes(current)) picks[picks.length - 1] = current;
+    return picks;
+  });
+  protected readonly currencyIndex = computed(() =>
+    this.quickCurrencies().indexOf(this.currency()),
+  );
+
+  symbolOf(code: Currency): string {
+    const part = new Intl.NumberFormat('en', {
+      style: 'currency',
+      currency: code,
+      currencyDisplay: 'narrowSymbol',
+    })
+      .formatToParts(0)
+      .find((p) => p.type === 'currency');
+    return part?.value ?? code;
+  }
+
+  /** Placeholder in the currency's own precision, without a symbol (the symbol sits beside it). */
+  zero(): string {
+    return this.precision() ? '0.' + '0'.repeat(this.precision()) : '0';
+  }
+
+  /** The rules only appear when what was typed breaks them. */
+  amountError(): string | null {
+    this.tick();
+    const raw = String(this.amount.value ?? '').trim();
+    if (!raw) return null;
+    const minor = this.amountMinor();
+    if (Number.isSafeInteger(minor) && minor > 0 && minor <= this.maxAmountMinor) return null;
+    return translate('newExpenseModal.useADotFor', {
+      currency: this.currency(),
+      maxAmountMinor: formatMoney(this.maxAmountMinor, false, this.currency()),
+    });
+  }
+
+  saveLabel(): string {
+    this.tick();
+    if (this.editId) return translate('newExpenseModal.saveChanges');
+    const minor = this.amountMinor();
+    return Number.isSafeInteger(minor) && minor > 0
+      ? translate('newExpenseModal.addAmount', {
+          amount: formatMoney(minor, false, this.currency()),
+        })
+      : translate('newExpenseModal.saveExpense');
+  }
   protected readonly groupId = signal<string | null>(null);
   private viewerId = '';
   private ownedIds: string[] = [];
@@ -206,19 +294,16 @@ export class NewExpenseModalComponent {
     for (const member of this.members()) {
       const raw = Number(values[member.id] ?? 0);
       const value =
-        type === 'WEIGHTS'
-          ? raw
-          : type === 'PERCENTAGE'
-            ? percentToBasisPoints(raw)
-            : amountToMinor(values[member.id]?.trim() || '0', this.currency());
+        type === 'PERCENTAGE'
+          ? percentToBasisPoints(raw)
+          : amountToMinor(values[member.id]?.trim() || '0', this.currency());
       if (
         !Number.isFinite(raw) ||
-        (type !== 'ADJUSTMENTS' && raw < 0) ||
+        raw < 0 ||
         !Number.isSafeInteger(value) ||
         Math.abs(value) > 1_000_000_000_000
       )
         return null;
-      if (type === 'WEIGHTS' && (values[member.id]?.trim() ?? '') !== '' && value < 1) return null;
       if ((values[member.id]?.trim() ?? '') !== '') splits.push({ userId: member.id, value });
     }
     return splits;
@@ -242,7 +327,13 @@ export class NewExpenseModalComponent {
   constructor() {
     effect(() => {
       const preferred = this.profile.prefs().currency;
-      if (!this.editId && !this.restored && !this.currencyChosen && !this.amount.dirty)
+      if (
+        !this.editId &&
+        !this.restored &&
+        !this.currencyChosen &&
+        !this.groupCurrency &&
+        !this.amount.dirty
+      )
         this.currency.set(preferred);
     });
     this.destroyRef.onDestroy(() => {
@@ -260,9 +351,8 @@ export class NewExpenseModalComponent {
         );
       }
     }
-    const preselect = this.restored?.scope ?? this.modal.expenseGroupId();
-    const first = this.groupOptions()[0]?.id ?? null;
-    this.selectGroup(preselect ?? first);
+    // The form is always opened from a group page; without one there is nothing to choose.
+    this.selectGroup(this.restored?.scope ?? this.modal.expenseGroupId());
   }
 
   createGroup(): void {
@@ -321,6 +411,8 @@ export class NewExpenseModalComponent {
       .subscribe({
         next: (g) => {
           if (version !== this.groupRequestVersion) return;
+          this.groupName.set(g.name);
+          this.groupType.set(g.type ?? 'OTHER');
           this.members.set(financialRoster(g));
           this.viewerId = viewerIdentity(g, this.auth.user()?.id ?? '');
           this.ownedIds = ownedIdentities(g, this.auth.user()?.id ?? '');
@@ -334,6 +426,7 @@ export class NewExpenseModalComponent {
               this.retryNotice.set(uncertainWrite());
             }
             this.ready.set(true);
+            if (!this.restored) this.defaultCurrencyFromGroup(id);
           }
         },
         error: () => {
@@ -342,6 +435,16 @@ export class NewExpenseModalComponent {
           this.error.set(translate('addMemberModal.couldNotLoadGroup'));
         },
       });
+  }
+
+  /** New expenses default to the currency of the group's newest expense (feed is newest first). */
+  private defaultCurrencyFromGroup(groupId: string): void {
+    const latest = this.dashboard
+      .data()
+      ?.activity.find((item) => item.kind === 'EXPENSE' && item.groupId === groupId)?.currency;
+    if (!latest || this.currencyChosen || this.amount.dirty || !CURRENCIES.includes(latest)) return;
+    this.groupCurrency = true;
+    this.currency.set(latest);
   }
 
   /** Restore original inputs; old responses without intent are safely edited as exact shares. */
@@ -398,16 +501,17 @@ export class NewExpenseModalComponent {
             this.splitType.set('EQUAL');
             this.values.set({});
           } else {
-            this.splitType.set(e.splits ? e.splitType : 'UNEQUAL');
+            // Weights and adjustments are no longer offered: open them as exact stored shares.
+            const keepsInputs =
+              !!e.splits && (e.splitType === 'UNEQUAL' || e.splitType === 'PERCENTAGE');
+            this.splitType.set(keepsInputs ? e.splitType : 'UNEQUAL');
             const vals: Record<string, string> = {};
-            if (e.splits) {
-              for (const input of e.splits)
+            if (keepsInputs) {
+              for (const input of e.splits!)
                 vals[input.userId] =
-                  e.splitType === 'WEIGHTS'
-                    ? String(input.value)
-                    : e.splitType === 'PERCENTAGE'
-                      ? minorToDisplay(input.value, 'USD')
-                      : this.display(input.value);
+                  e.splitType === 'PERCENTAGE'
+                    ? minorToDisplay(input.value, 'USD')
+                    : this.display(input.value);
             } else {
               for (const p of e.participants) vals[p.user.id] = this.display(p.shareMinor);
             }
@@ -435,7 +539,9 @@ export class NewExpenseModalComponent {
       .pipe(takeUntil(this.session.changes), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rules) => {
-          if (gid === this.groupId()) this.rules.set(rules);
+          // Rules saved with weights can no longer be applied.
+          if (gid === this.groupId())
+            this.rules.set(rules.filter((r) => (r.splitType as string) !== 'WEIGHTS'));
         },
         error: () => {
           if (gid === this.groupId()) this.ruleError.set(translate('splitRules.loadFailed'));
@@ -459,12 +565,7 @@ export class NewExpenseModalComponent {
       this.values.set({});
     } else {
       this.values.set(
-        Object.fromEntries(
-          rule.inputs.map((i) => [
-            i.userId,
-            rule.splitType === 'PERCENTAGE' ? minorToDisplay(i.value, 'USD') : String(i.value),
-          ]),
-        ),
+        Object.fromEntries(rule.inputs.map((i) => [i.userId, minorToDisplay(i.value, 'USD')])),
       );
     }
     this.tick.update((n) => n + 1);
@@ -476,7 +577,7 @@ export class NewExpenseModalComponent {
     return (
       !this.ruleSaving() &&
       !!this.groupId() &&
-      ['EQUAL', 'PERCENTAGE', 'WEIGHTS'].includes(this.splitType()) &&
+      ['EQUAL', 'PERCENTAGE'].includes(this.splitType()) &&
       this.splitValid() &&
       this.ruleName.value.trim() !== ''
     );
@@ -607,23 +708,6 @@ export class NewExpenseModalComponent {
     if (this.splitType() === 'EQUAL') {
       return translate('newExpenseModal.splitEquallyAmongSize', { size: this.included().size });
     }
-    if (this.splitType() === 'ADJUSTMENTS') {
-      return this.adjustmentsValid()
-        ? translate('newExpenseModal.adjustmentsTotalCurrencyFinal', {
-            currency: formatMoney(0, false, this.currency()),
-          })
-        : translate('newExpenseModal.adjustmentsMustTotalCurrency', {
-            currency: formatMoney(0, false, this.currency()),
-          });
-    }
-    if (this.splitType() === 'WEIGHTS') {
-      const splits = this.serializedSplits();
-      return splits
-        ? translate('newExpenseModal.weightUnitsTotal', {
-            total: String(splits.reduce((sum, s) => sum + BigInt(s.value), 0n)),
-          })
-        : translate('newExpenseModal.enterPositiveWholeWeight');
-    }
     const total = this.assignedTotal();
     if (total === undefined) return translate('newExpenseModal.enterValidNonnegativeShares');
     if (this.splitType() === 'PERCENTAGE') {
@@ -637,39 +721,12 @@ export class NewExpenseModalComponent {
     if (this.splitType() === 'EQUAL') {
       return this.included().size >= 1;
     }
-    if (this.splitType() === 'ADJUSTMENTS') return this.adjustmentsValid();
-    if (this.splitType() === 'WEIGHTS') return (this.serializedSplits()?.length ?? 0) > 0;
     const total = this.assignedTotal();
     if (total === undefined || !Number.isSafeInteger(total)) return false;
     if (this.splitType() === 'PERCENTAGE') {
       return total === TOTAL_BASIS_POINTS;
     }
     return this.amountMinor() > 0 && total === this.amountMinor();
-  }
-
-  private adjustmentsValid(): boolean {
-    const splits = this.serializedSplits();
-    const amount = this.amountMinor();
-    if (!splits?.length || !Number.isSafeInteger(amount) || amount <= 0) return false;
-    if (splits.reduce((sum, s) => sum + BigInt(s.value), 0n) !== 0n) return false;
-    const base = Math.floor(amount / splits.length);
-    const remainder = amount % splits.length;
-    const recipient = splits.some((s) => s.userId === this.paidBy())
-      ? this.paidBy()
-      : [...splits].sort((a, b) => this.compareUuid(a.userId, b.userId))[0].userId;
-    return splits.every((s) => base + (s.userId === recipient ? remainder : 0) + s.value >= 0);
-  }
-
-  /** Match java.util.UUID's signed high/low ordering for the existing remainder policy. */
-  private compareUuid(a: string, b: string): number {
-    const left = a.replaceAll('-', '');
-    const right = b.replaceAll('-', '');
-    for (const offset of [0, 16]) {
-      const x = BigInt.asIntN(64, BigInt(`0x${left.slice(offset, offset + 16)}`));
-      const y = BigInt.asIntN(64, BigInt(`0x${right.slice(offset, offset + 16)}`));
-      if (x !== y) return x < y ? -1 : 1;
-    }
-    return 0;
   }
 
   canSave(): boolean {
@@ -852,17 +909,22 @@ export class NewExpenseModalComponent {
         ),
       );
     }
-    this.splitType.set(request.splitType ?? 'EQUAL');
-    this.included.set(new Set(request.participantUserIds ?? []));
+    // A draft written before weights/adjustments were retired shows as exact shares; the retry itself still sends the original.
+    const draftType = request.splitType ?? 'EQUAL';
+    this.splitType.set(draftType === 'PERCENTAGE' || draftType === 'UNEQUAL' ? draftType : 'EQUAL');
+    this.included.set(
+      new Set(
+        request.participantUserIds ??
+          (draftType === 'EQUAL' ? [] : (request.splits ?? []).map((s) => s.userId)),
+      ),
+    );
     this.values.set(
       Object.fromEntries(
         (request.splits ?? []).map((input) => [
           input.userId,
-          request.splitType === 'WEIGHTS'
-            ? String(input.value)
-            : request.splitType === 'PERCENTAGE'
-              ? minorToDisplay(input.value, 'USD')
-              : this.display(input.value),
+          request.splitType === 'PERCENTAGE'
+            ? minorToDisplay(input.value, 'USD')
+            : this.display(input.value),
         ]),
       ),
     );

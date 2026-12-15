@@ -33,6 +33,7 @@ describe('App', () => {
         { provide: APP_BASE_HREF, useValue: '/' },
         provideRouter([
           { path: 'elsewhere', children: [] },
+          { path: 'groups/:id', children: [] },
           { path: 'account-action', component: AccountActionComponent },
         ]),
       ],
@@ -203,7 +204,7 @@ describe('App', () => {
     fixture.detectChanges();
     httpTesting.expectNone('/api/dashboard');
   });
-  it('provides saved friends in desktop and mobile navigation and restores selection after an expense closes', () => {
+  it('provides saved friends in desktop and mobile navigation and restores selection after an expense closes', async () => {
     signIn();
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
@@ -233,6 +234,9 @@ describe('App', () => {
     const dock = root.querySelector('.mobile-nav');
     expect(dock?.querySelector('a[href="/friends"]')?.textContent).toContain('Friends');
     expect(root.querySelector('.desktop-nav a[href="/friends"]')?.textContent).toContain('Friends');
+    expect(dock?.querySelector('[data-nav="expense"]')).toBeNull();
+    await TestBed.inject(Router).navigateByUrl('/groups/g1');
+    fixture.detectChanges();
     const expense = dock?.querySelector<HTMLButtonElement>('[data-nav="expense"]');
     expect(expense).toBeTruthy();
     expense?.click();
@@ -241,7 +245,9 @@ describe('App', () => {
     root.querySelector<HTMLButtonElement>('.mdl-close')?.click();
     fixture.detectChanges();
     expect(expense?.getAttribute('aria-current')).toBeNull();
-    expect(dock?.querySelector('[data-nav="overview"]')?.getAttribute('aria-current')).toBe('page');
+    expect(dock?.querySelector('[data-nav="groups"]')?.getAttribute('aria-current')).toBe('page');
+    // Opening the expense dialog and navigating start their own reads; they are not under test.
+    httpTesting.match(() => true);
   });
   it('loads the new account overview after a cross-tab switch without navigation or focus', () => {
     signIn();

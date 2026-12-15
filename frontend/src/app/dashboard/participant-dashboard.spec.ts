@@ -58,9 +58,8 @@ describe('participant-aware People and activity', () => {
     });
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    // An owned alias is shown as you: your own message, on the right.
-    expect(root.querySelector('.msg.me .who')?.textContent).toContain('You');
-    expect(root.querySelector('.msg.me')?.textContent).toContain('$1.00');
+    // The overview lists groups only; an owned alias never leaks its guest name.
+    expect(root.querySelector('.msg')).toBeNull();
     expect(root.textContent).not.toContain('Former guest');
     expect(root.querySelectorAll('.friend-object')).toHaveLength(1);
     expect(root.querySelector('.friend-object')?.textContent).toContain('Pat');
