@@ -20,73 +20,34 @@
             </p>
           </div>
         </header>
-        <div class="msgs">
-          @if (d.activity.length === 0) {
+        <div class="groups">
+          @if (d.groups.length === 0) {
             <p class="dash__empty">{{ 'dashboard.noActivityYetYour' | t }}</p>
-            @if (d.groups.length === 0) {
-              <button type="button" class="dc-btn-accent dash__first" (click)="modal.openGroup()">
-                {{ 'dashboard.createYourFirstGroup' | t }}
-              </button>
-            }
           }
-          @for (day of activityDays(); track day.label) {
-            <h2 class="day">
-              <span>{{ day.label }}</span>
-            </h2>
-            @for (a of day.items; track a.id) {
-              @if (a.kind === 'PAYMENT') {
-                <div class="sys feed__row feed__row--payment">
-                  <app-icon name="wallet" /><span
-                    >{{ activityTitle(a) }}
-                    <b><app-money [minor]="a.amountMinor" [currency]="a.currency ?? 'USD'" /></b>
-                    · {{ a.groupName }}</span
-                  >
-                </div>
-              } @else {
-                <div class="msg feed__row" [class.me]="isMe(a.actor)">
-                  @if (!isMe(a.actor)) {
-                    <span class="dc-avatar msg__av" aria-hidden="true" [style]="tint(a.actor.id)">{{
-                      initials(a.actor.displayName)
-                    }}</span>
-                  }
-                  <a class="bub" [routerLink]="['/groups', a.groupId]">
-                    <span class="who"
-                      >{{ isMe(a.actor) ? ('dashboard.you' | t) : a.actor.displayName
-                      }}<span class="gtag">{{ a.groupName }}</span></span
-                    >
-                    <span class="desc">{{ a.description }}</span>
-                    <span class="amt"
-                      ><app-money [minor]="a.amountMinor" [currency]="a.currency ?? 'USD'"
-                    /></span>
-                    <span class="eff">
-                      @if (a.viewerDeltaMinor === 0) {
-                        {{ 'groupDetail.notInvolved' | t }}
-                      } @else {
-                        {{
-                          a.viewerDeltaMinor > 0
-                            ? ('groupDetail.youLent' | t)
-                            : ('groupDetail.youBorrowed' | t)
-                        }}
-                        <app-money
-                          [minor]="a.viewerDeltaMinor"
-                          [currency]="a.currency ?? 'USD'"
-                          [net]="true"
-                        />
-                      }
-                    </span>
-                  </a>
-                </div>
-              }
+          <ul class="gcards">
+            @for (g of d.groups; track g.id) {
+              <li>
+                <a class="gcard" [routerLink]="['/groups', g.id]">
+                  <app-group-art [type]="g.type" />
+                  <span class="gcard__body">
+                    <b>{{ g.name }}</b>
+                    <small>{{
+                      'dashboard.memberCountType'
+                        | t: { count: g.memberCount, type: typeLabel(g.type) }
+                    }}</small>
+                    @if (lastActivity(g.id); as last) {
+                      <small class="gcard__last">{{ last }}</small>
+                    }
+                  </span>
+                  <span class="group-object__balance"
+                    ><app-money-list [items]="nets(g)" [net]="true"
+                  /></span>
+                </a>
+              </li>
             }
-          }
-        </div>
-        <div class="composer">
-          <button type="button" class="compose" (click)="modal.openExpense()">
-            {{ 'common.addExpense' | t
-            }}<span class="go" aria-hidden="true"><app-icon name="plus" /></span>
-          </button>
-          <button type="button" class="dc-btn-dark" (click)="modal.openSettle()">
-            {{ 'common.settleUp' | t }}
+          </ul>
+          <button type="button" class="dc-btn-outline dash__new" (click)="modal.openGroup()">
+            <app-icon name="plus" />{{ 'common.newGroup' | t }}
           </button>
         </div>
       </section>
@@ -99,15 +60,7 @@
           <h2>{{ 'dashboard.yourBalancesByCurrency' | t }}</h2>
           @for (total of totals(d); track total.currency) {
             <div class="tot">
-              <small>{{
-                total.totalNetMinor > 0
-                  ? ('dashboard.youReOwedOverall' | t)
-                  : total.totalNetMinor < 0
-                    ? ('dashboard.youOweOverall' | t)
-                    : total.owedMinor || total.oweMinor
-                      ? ('dashboard.evenOverallOpenBalances' | t)
-                      : ('dashboard.allSquareAClear' | t)
-              }}</small>
+              <small>{{ total.currency }}</small>
               <b
                 ><app-money [minor]="total.totalNetMinor" [currency]="total.currency" [net]="true"
               /></b>
@@ -126,10 +79,7 @@
                   }}</span
                   ><span
                     >{{ firstName(s.counterparty.displayName)
-                    }}<small
-                      >{{ s.netMinor > 0 ? ('dashboard.owesYou' | t) : ('dashboard.youOwe' | t) }} ·
-                      {{ s.groupName }}</small
-                    ></span
+                    }}<small>{{ s.groupName }}</small></span
                   ><app-money [minor]="s.netMinor" [currency]="s.currency ?? 'USD'" [net]="true" />
                   @if (s.netMinor < 0) {
                     <button type="button" class="dc-btn-dark" (click)="modal.openSettle(s)">
@@ -155,44 +105,11 @@
                 <span class="dc-avatar" aria-hidden="true" [style]="tint(p.user.id)">{{
                   initials(p.user.displayName)
                 }}</span
-                ><span
-                  >{{ p.user.displayName
-                  }}<small>{{
-                    p.netMinor > 0
-                      ? ('dashboard.owesYou' | t)
-                      : p.netMinor < 0
-                        ? ('dashboard.youOwe' | t)
-                        : ('dashboard.allSquare' | t)
-                  }}</small></span
+                ><span>{{ p.user.displayName }}</span
                 ><app-money [minor]="p.netMinor" [currency]="p.currency ?? 'USD'" [net]="true" />
               </li>
             }
           </ul>
-        </section>
-
-        <section class="box dash__groups" aria-labelledby="groups-heading">
-          <h2 id="groups-heading">{{ 'shell.groups' | t }}</h2>
-          <ul class="rows">
-            @for (g of d.groups; track g.id) {
-              <li>
-                <span class="gic" aria-hidden="true"><app-icon [name]="typeIcon(g.type)" /></span
-                ><a [routerLink]="['/groups', g.id]"
-                  >{{ g.name
-                  }}<small>{{
-                    'dashboard.memberCountType'
-                      | t: { count: g.memberCount, type: typeLabel(g.type) }
-                  }}</small></a
-                ><span class="group-object__balance">
-                  @for (total of groupTotals(g); track total.currency) {
-                    <app-money [minor]="total.netMinor" [currency]="total.currency" [net]="true" />
-                  }
-                </span>
-              </li>
-            }
-          </ul>
-          <button type="button" class="dc-btn-outline" (click)="modal.openGroup()">
-            <app-icon name="plus" />{{ 'common.newGroup' | t }}
-          </button>
         </section>
       </aside>
     </div>

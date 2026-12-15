@@ -9,11 +9,6 @@
 
 html {
   height: 100%;
-  // The Threads scrollbar replaces the native one on desktop pointers.
-  @media (hover: hover) and (pointer: fine) {
-    scrollbar-width: none;
-  }
-  scroll-behavior: smooth;
   @include mat.theme(
     (
       color: (
@@ -168,4 +163,12 @@ main {
   font-weight: 400 800;
   font-display: swap;
   src: url('/fonts/hanken-grotesk-var.woff2') format('woff2');
+}
+
+// The top-right corner (bell + avatar) is pinned over full-width page headers on desktop; leave it room.
+// The overview and group pages keep their headers in the left column, clear of it.
+@media (min-width: 1025px) {
+  .shell__main > :not(app-dashboard, app-group-detail) :is(.th-head, .dgroups__head) {
+    padding-right: 132px;
+  }
 }

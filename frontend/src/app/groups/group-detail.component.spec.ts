@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -36,7 +37,10 @@ describe('visible expense failures', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    flushNotes(http);
+    http.verify();
+  });
   function open(items = [expense]) {
     const fixture = TestBed.createComponent(GroupDetailComponent);
     fixture.detectChanges();
@@ -340,7 +344,6 @@ describe('visible expense failures', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.xlist')!.textContent).not.toContain('Dinner');
     expect(fixture.nativeElement.querySelector('.xlist')!.textContent).toContain('Lunch');
-    expect(fixture.nativeElement.querySelector('.gd__undo')!.textContent).toContain('Dinner');
     expect(fixture.nativeElement.querySelectorAll('.xrow')).toHaveLength(1);
     expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
   });

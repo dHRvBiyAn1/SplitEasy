@@ -8,99 +8,93 @@ import { SessionService } from '../core/auth/session.service';
 import { LocaleDatePipe } from '../core/i18n/locale-date.pipe';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { translate } from '../core/i18n/i18n.service';
+import { IconComponent } from '../shared/icon.component';
 
 @Component({
   selector: 'app-device-sessions',
-  imports: [TranslatePipe, LocaleDatePipe],
+  imports: [TranslatePipe, LocaleDatePipe, IconComponent],
   template: `
-    <section class="dc-card" aria-labelledby="device-sessions-title">
-      <h2 id="device-sessions-title">{{ 'deviceSessions.devicesAndSessions' | t }}</h2>
-      <p>{{ 'deviceSessions.tabsInTheSame' | t }}</p>
-      <button type="button" class="dc-btn-outline" [disabled]="busy()" (click)="load()">
-        {{
-          opened() ? ('deviceSessions.refreshSessions' | t) : ('deviceSessions.manageSessions' | t)
-        }}
-      </button>
-      @if (busy()) {
-        <p role="status">{{ 'deviceSessions.updatingSessions' | t }}</p>
-      }
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
-      @if (message()) {
-        <p role="status">{{ message() }}</p>
-      }
-      @if (opened()) {
-        <ul>
-          @for (device of devices(); track device.id) {
-            <li>
-              <div>
-                <strong>{{ device.deviceLabel }}</strong>
-                @if (device.current) {
-                  <span> {{ 'deviceSessions.thisDevice' | t }}</span>
-                }
-                <p [id]="'session-details-' + device.id">
-                  {{
-                    'deviceSessions.createdV1LastRenewed'
-                      | t
-                        : {
-                            v1: (device.createdAt | ldate),
-                            v2: (device.refreshedAt | ldate),
-                            v3: (device.expiresAt | ldate),
-                          }
-                  }}
-                </p>
-              </div>
-              <button
-                type="button"
-                class="dc-btn-outline"
-                [disabled]="busy()"
-                [attr.aria-label]="
-                  device.current
-                    ? ('deviceSessions.signOutThisDevice' | t)
-                    : ('deviceSessions.signOutName' | t: { name: device.deviceLabel })
-                "
-                [attr.aria-describedby]="'session-details-' + device.id"
-                (click)="revoke(device)"
-              >
-                {{
-                  device.current
-                    ? ('deviceSessions.signOutThisDevice' | t)
-                    : ('deviceSessions.signOutDevice' | t)
-                }}
-              </button>
-            </li>
-          }
-        </ul>
-        <button type="button" class="dc-btn-outline" [disabled]="busy()" (click)="logoutAll()">
-          {{ 'deviceSessions.signOutAllDevices' | t }}
+    <div class="prow">
+      <span class="prow__ic"><app-icon name="pulse" /></span>
+      <span class="prow__label">{{ 'deviceSessions.devicesAndSessions' | t }}</span>
+      <span class="prow__val">
+        @if (opened() && !busy()) {
+          <span>{{ devices().length }}</span>
+        }
+        <button type="button" class="rbtn" [disabled]="busy()" (click)="load()">
+          {{
+            opened()
+              ? ('deviceSessions.refreshSessions' | t)
+              : ('deviceSessions.manageSessions' | t)
+          }}
         </button>
-      }
-    </section>
+      </span>
+    </div>
+    @if (opened() || busy() || error() || message()) {
+      <div class="rpanel" aria-labelledby="device-sessions-title">
+        <p id="device-sessions-title">{{ 'deviceSessions.tabsInTheSame' | t }}</p>
+        @if (busy()) {
+          <p role="status">{{ 'deviceSessions.updatingSessions' | t }}</p>
+        }
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        @if (message()) {
+          <p role="status">{{ message() }}</p>
+        }
+        @if (opened()) {
+          <ul>
+            @for (device of devices(); track device.id) {
+              <li>
+                <div>
+                  <strong>{{ device.deviceLabel }}</strong>
+                  @if (device.current) {
+                    <span> {{ 'deviceSessions.thisDevice' | t }}</span>
+                  }
+                  <p [id]="'session-details-' + device.id">
+                    {{
+                      'deviceSessions.createdV1LastRenewed'
+                        | t
+                          : {
+                              v1: (device.createdAt | ldate),
+                              v2: (device.refreshedAt | ldate),
+                              v3: (device.expiresAt | ldate),
+                            }
+                    }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="rbtn"
+                  [disabled]="busy()"
+                  [attr.aria-label]="
+                    device.current
+                      ? ('deviceSessions.signOutThisDevice' | t)
+                      : ('deviceSessions.signOutName' | t: { name: device.deviceLabel })
+                  "
+                  [attr.aria-describedby]="'session-details-' + device.id"
+                  (click)="revoke(device)"
+                >
+                  {{
+                    device.current
+                      ? ('deviceSessions.signOutThisDevice' | t)
+                      : ('deviceSessions.signOutDevice' | t)
+                  }}
+                </button>
+              </li>
+            }
+          </ul>
+          <button type="button" class="rbtn" [disabled]="busy()" (click)="logoutAll()">
+            {{ 'deviceSessions.signOutAllDevices' | t }}
+          </button>
+        }
+      </div>
+    }
   `,
+  styleUrl: './profile-rows.scss',
   styles: `
-    :host {
-      display: block;
-    }
-    section {
-      padding: 14px;
-      box-shadow: none;
-      border-radius: var(--radius-card);
-      font-size: 13px;
-    }
-    h2 {
-      margin: 0 0 8px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    p {
-      margin: 0 0 8px;
-      color: var(--ink2);
-    }
-    ul {
-      list-style: none;
-      padding: 0;
-      margin-bottom: 0;
+    .rpanel button.rbtn {
+      justify-self: start;
     }
     li {
       border-top: 1px solid var(--line);
@@ -113,11 +107,10 @@ import { translate } from '../core/i18n/i18n.service';
       justify-content: space-between;
     }
     li div {
-      flex: 1 1 16rem;
-      overflow-wrap: anywhere;
+      flex: 1 1 14rem;
     }
     li p {
-      color: var(--ink2);
+      margin-top: 2px;
     }
   `,
 })

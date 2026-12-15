@@ -1,98 +1,78 @@
 <div class="profile">
-  <header class="th-head">
-    <h1 class="profile__title">{{ 'common.profile' | t }}</h1>
-  </header>
+  <h1 class="sr-only">{{ 'common.profile' | t }}</h1>
 
   @if (loading()) {
     <p role="status">{{ 'profile.loadingProfile' | t }}</p>
   }
   @if (error()) {
-    <p role="alert">{{ error() }}</p>
-  }
-  @if (!editing()) {
-    <button
-      type="button"
-      class="dc-btn-outline"
-      [disabled]="loading() || saving()"
-      (click)="refresh()"
-    >
-      {{ 'profile.refreshProfile' | t }}
-    </button>
+    <p role="alert">
+      {{ error() }}
+      @if (!loading() && !editing()) {
+        <button type="button" class="plink" [disabled]="saving()" (click)="refresh()">
+          {{ 'common.tryAgain' | t }}
+        </button>
+      }
+    </p>
   }
   @if (legacyPrefs() && !importDismissed()) {
-    <section class="pcard">
+    <section class="pgrp pgrp--pad">
       <p>
         {{ 'profile.preferencesSavedForThis' | t }}
       </p>
-      <button
-        type="button"
-        class="dc-btn-outline"
-        [disabled]="!loaded() || loading() || saving() || editing()"
-        (click)="importLegacy()"
-      >
-        {{ 'profile.importDevicePreferences' | t }}
-      </button>
-      <button
-        type="button"
-        class="dc-btn-outline"
-        [disabled]="saving()"
-        (click)="importDismissed.set(true)"
-      >
-        {{ 'profile.keepServerPreferences' | t }}
-      </button>
+      <div class="pform__actions">
+        <button
+          type="button"
+          class="dc-btn-outline"
+          [disabled]="!loaded() || loading() || saving() || editing()"
+          (click)="importLegacy()"
+        >
+          {{ 'profile.importDevicePreferences' | t }}
+        </button>
+        <button
+          type="button"
+          class="dc-btn-outline"
+          [disabled]="saving()"
+          (click)="importDismissed.set(true)"
+        >
+          {{ 'profile.keepServerPreferences' | t }}
+        </button>
+      </div>
     </section>
   }
-  <section class="pcard">
-    @if (!editing()) {
-      <div class="pcard__head">
-        <span class="dc-avatar pcard__avatar" aria-hidden="true" [style]="avatarStyle()">{{
-          initials()
-        }}</span>
-        <div class="pcard__id">
-          <h2 class="pcard__name">{{ user()?.displayName }}</h2>
-          <p class="pcard__since">
-            {{ 'profile.memberSinceMembersince' | t: { memberSince: memberSince() } }}
-          </p>
-        </div>
+
+  <section class="phead">
+    <div class="phead__band"></div>
+    <div class="phead__in">
+      <span class="dc-avatar phead__avatar" aria-hidden="true" [style]="avatarStyle()">{{
+        initials()
+      }}</span>
+      <div class="phead__id">
+        <h2 class="phead__name">{{ user()?.displayName }}</h2>
+        <p class="phead__sub">
+          {{ loaded()?.email ?? user()?.email }} ·
+          {{ 'profile.memberSinceMembersince' | t: { memberSince: memberSince() } }}
+        </p>
+        @if (prefs().phone && !editing()) {
+          <p class="phead__sub">{{ prefs().phone }}</p>
+        }
+      </div>
+      @if (!editing()) {
         <button
           type="button"
           class="dc-btn-outline pcard__edit"
           [disabled]="!loaded() || loading() || saving()"
           (click)="startEdit()"
         >
-          <span aria-hidden="true">✎</span> {{ 'profile.editProfile' | t }}
+          {{ 'profile.editProfile' | t }}
         </button>
-      </div>
+      }
+    </div>
 
-      <dl class="pcard__rows">
-        <div class="prow2">
-          <dt class="dc-field-label">{{ 'common.email' | t }}</dt>
-          <dd>{{ loaded()?.email ?? user()?.email }}</dd>
-        </div>
-        <div class="prow2">
-          <dt class="dc-field-label">{{ 'profile.phone' | t }}</dt>
-          <dd>{{ prefs().phone || '—' }}</dd>
-        </div>
-        <div class="prow2">
-          <dt class="dc-field-label">{{ 'profile.preferredCurrency' | t }}</dt>
-          <dd>{{ currencyLabel(prefs().currency) }}</dd>
-        </div>
-      </dl>
-    } @else {
+    @if (editing()) {
       <form class="pform" (submit)="$event.preventDefault(); save()">
-        <div class="pcard__head">
-          <span class="dc-avatar pcard__avatar" aria-hidden="true" [style]="avatarStyle()">{{
-            initials()
-          }}</span>
-          <div class="pcard__id">
-            <h2 class="pcard__name">{{ user()?.displayName }}</h2>
-            <p class="pcard__since">
-              {{ 'profile.memberSinceMembersince' | t: { memberSince: memberSince() } }}
-            </p>
-          </div>
-        </div>
-
-        <p>{{ 'profile.v1EmailIsRead' | t: { v1: loaded()?.email ?? user()?.email } }}</p>
+        <p class="phead__sub">
+          {{ 'profile.v1EmailIsRead' | t: { v1: loaded()?.email ?? user()?.email } }}
+        </p>
         <label class="pfield"
           ><span class="dc-field-label">{{ 'profile.name' | t }}</span
           ><input
@@ -168,44 +148,145 @@
     }
   </section>
 
-  @if (loaded() && !editing()) {
-    <app-account-security />
-  }
-
-  <app-notification-preferences />
-  <app-device-sessions />
-  <app-close-account />
-
-  <section class="pcard" aria-labelledby="language-heading">
-    <h2 id="language-heading">{{ 'profile.language' | t }}</h2>
-    <label class="pfield"
-      ><span class="dc-field-label">{{ 'profile.interfaceLanguage' | t }}</span
-      ><select
-        class="dc-field"
-        id="language"
-        [disabled]="saving() || !loaded()"
-        (change)="setLanguage($any($event.target).value)"
-      >
-        @for (code of locales; track code) {
-          <option [value]="code" [selected]="code === locale()">{{ languageName(code) }}</option>
+  <section class="pgrp" id="appearance">
+    <h2 class="pgrp__title">{{ 'profile.preferences' | t }}</h2>
+    <div class="prow">
+      <span class="prow__ic"><app-icon name="sun" /></span>
+      <span class="prow__label" id="theme-label">{{ 'profile.theme' | t }}</span>
+      <div class="seg" role="group" aria-labelledby="theme-label" [style.--i]="modeIndex()">
+        <span class="seg__blob" aria-hidden="true"></span>
+        @for (m of modes; track m.value) {
+          <button
+            type="button"
+            [attr.aria-pressed]="theme.choice() === m.value"
+            (click)="theme.set(m.value)"
+          >
+            {{ m.label }}
+          </button>
         }
-      </select></label
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="prow"
+      [attr.aria-expanded]="panel() === 'colors'"
+      (click)="panel.set(panel() === 'colors' ? '' : 'colors')"
     >
-    @if (isBeta(locale())) {
-      <p class="dc-caption" id="language-beta-note">{{ 'profile.betaNote' | t }}</p>
+      <span class="prow__ic"><app-icon name="appearance" /></span>
+      <span class="prow__label">{{ 'profile.colours' | t }}</span>
+      <span class="prow__val">{{ paletteLabel() }} <span class="prow__chev">›</span></span>
+    </button>
+    @if (panel() === 'colors') {
+      <div class="rpanel">
+        <div class="themes">
+          @for (p of palettes; track p.value) {
+            <button
+              type="button"
+              class="theme-option"
+              [attr.data-palette-option]="p.value"
+              [attr.aria-pressed]="theme.palette() === p.value"
+              (click)="theme.setPalette(p.value)"
+            >
+              <span class="theme-swatches" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span>{{ p.label }}</span>
+              <span class="theme-check" aria-hidden="true">{{
+                theme.palette() === p.value ? '✓' : ''
+              }}</span>
+            </button>
+          }
+        </div>
+      </div>
     }
-    <p class="dc-caption">{{ 'profile.languageNote' | t }}</p>
+
+    <label class="prow" for="language">
+      <span class="prow__ic"><app-icon name="chat" /></span>
+      <span class="prow__label">{{ 'profile.language' | t }}</span>
+      <span class="prow__val">
+        <select
+          class="psel"
+          id="language"
+          [attr.aria-label]="'profile.interfaceLanguage' | t"
+          [disabled]="saving() || !loaded()"
+          (change)="setLanguage($any($event.target).value)"
+        >
+          @for (code of locales; track code) {
+            <option [value]="code" [selected]="code === locale()">{{ languageName(code) }}</option>
+          }
+        </select>
+      </span>
+    </label>
+    @if (isBeta(locale())) {
+      <div class="rpanel">
+        <p class="dc-caption" id="language-beta-note">{{ 'profile.betaNote' | t }}</p>
+      </div>
+    }
+
+    <button
+      type="button"
+      class="prow"
+      [attr.aria-expanded]="panel() === 'currency'"
+      [disabled]="!loaded()"
+      (click)="panel.set(panel() === 'currency' ? '' : 'currency')"
+    >
+      <span class="prow__ic"><app-icon name="wallet" /></span>
+      <span class="prow__label">{{ 'profile.defaultCurrency' | t }}</span>
+      <span class="prow__val">{{ prefs().currency }} <span class="prow__chev">›</span></span>
+    </button>
+    @if (panel() === 'currency') {
+      <div class="rpanel">
+        <div class="chips">
+          @for (c of currencies; track c) {
+            <button
+              type="button"
+              class="chip"
+              [class.chip--on]="prefs().currency === c"
+              [attr.aria-pressed]="prefs().currency === c"
+              [disabled]="saving()"
+              (click)="setCurrency(c)"
+            >
+              {{ c }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <label class="prow">
+      <span class="prow__ic"><app-icon name="pulse" /></span>
+      <span class="prow__label">{{ 'appearancePanel.reduceMotion' | t }}</span>
+      <input
+        class="psw"
+        type="checkbox"
+        role="switch"
+        [checked]="motion.deviceReduced()"
+        (change)="motion.setReduced($any($event.target).checked)"
+      />
+    </label>
   </section>
 
-  <section class="pcard pappearance" id="appearance">
-    <h2>{{ 'profile.makeItYours' | t }}</h2>
-    <app-appearance-panel />
+  <section class="pgrp">
+    <h2 class="pgrp__title">{{ 'common.notifications' | t }}</h2>
+    <app-notification-preferences />
   </section>
+
+  <section class="pgrp">
+    <h2 class="pgrp__title">{{ 'accountSecurity.accountSecurity' | t }}</h2>
+    @if (loaded() && !editing()) {
+      <app-account-security />
+    }
+    <app-device-sessions />
+  </section>
+
+  <section class="pgrp pgrp--danger">
+    <button type="button" class="prow profile__signout" (click)="signOut()">
+      <span class="prow__ic"><app-icon name="close" /></span>
+      <span class="prow__label">{{ 'profile.signOut' | t }}</span>
+    </button>
+    <app-close-account />
+  </section>
+
   <p class="profile__note">
     {{ 'profile.namePhoneAvatarAnd' | t }}
   </p>
-
-  <button type="button" class="dc-btn-outline profile__signout" (click)="signOut()">
-    <span aria-hidden="true">⇥</span> {{ 'profile.signOut' | t }}
-  </button>
 </div>

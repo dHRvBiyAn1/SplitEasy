@@ -72,7 +72,7 @@ describe('AnalyticsComponent', () => {
     expect(el.textContent).toContain('KWD');
   });
 
-  it('keeps negative-after-refund values readable and an empty period explained', async () => {
+  it('keeps negative values readable and an empty period explained', async () => {
     const fixture = render();
     pending('groupBy=category&groupId=g1').flush({
       rows: [row({ groupTotalMinor: -500, myShareMinor: -250, myPaidMinor: 0 })],

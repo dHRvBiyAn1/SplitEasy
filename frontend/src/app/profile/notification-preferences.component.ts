@@ -1,26 +1,31 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { takeUntil } from 'rxjs';
+import { AuthService } from '../core/auth/auth.service';
 import { SessionService } from '../core/auth/session.service';
 import { NotificationPreferences, NotificationService } from '../notification/notification.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { translate } from '../core/i18n/i18n.service';
+import { IconComponent, IconName } from '../shared/icon.component';
 
-const SWITCHES: { key: keyof NotificationPreferences; label: string }[] = [
+const SWITCHES: { key: keyof NotificationPreferences; label: string; icon: IconName }[] = [
   {
     key: 'expenses',
+    icon: 'receipt',
     get label() {
       return translate('notificationPreferences.expensesAddedEditedDeleted');
     },
   },
   {
     key: 'payments',
+    icon: 'settle',
     get label() {
-      return translate('notificationPreferences.settlementsAndRefunds');
+      return translate('notificationPreferences.settlements');
     },
   },
   {
     key: 'groupChanges',
+    icon: 'users',
     get label() {
       return translate('notificationPreferences.groupChangesAndMember');
     },
@@ -30,106 +35,47 @@ const SWITCHES: { key: keyof NotificationPreferences; label: string }[] = [
 /** Server-owned in-app notification switches; email and push are not offered yet. */
 @Component({
   selector: 'app-notification-preferences',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, IconComponent],
   template: `
-    <details class="pcard" (toggle)="open($any($event.target).open)">
-      <summary>{{ 'notificationPreferences.notificationSettings' | t }}</summary>
-      @if (loadError()) {
+    @if (loadError()) {
+      <div class="rpanel">
         <p role="alert">{{ loadError() }}</p>
-        <button class="dc-btn-outline" type="button" (click)="load()">
+        <button class="rbtn" type="button" (click)="load()">
           {{ 'common.tryAgain' | t }}
         </button>
-      } @else if (prefs(); as p) {
-        @for (s of switches; track s.key) {
-          <label class="switch">
-            <input
-              type="checkbox"
-              [checked]="p[s.key]"
-              [disabled]="saving()"
-              (change)="toggle(s.key, $any($event.target))"
-            />
-            {{ s.label }}
-          </label>
-        }
-        @if (saveError()) {
-          <p role="alert">{{ saveError() }}</p>
-        }
-      } @else {
-        <p role="status">{{ 'notificationPreferences.loadingNotificationSettings' | t }}</p>
+      </div>
+    } @else if (prefs(); as p) {
+      @for (s of switches; track s.key) {
+        <label class="prow">
+          <span class="prow__ic"><app-icon [name]="s.icon" /></span>
+          <span class="prow__label">{{ s.label }}</span>
+          <input
+            class="psw"
+            type="checkbox"
+            role="switch"
+            [checked]="p[s.key]"
+            [disabled]="saving()"
+            (change)="toggle(s.key, $any($event.target))"
+          />
+        </label>
       }
-    </details>
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    details {
-      padding: 14px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-card);
-    }
-    summary {
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .switch {
-      display: flex;
-      flex-direction: row-reverse;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      min-height: 42px;
-      font-size: 14px;
-      cursor: pointer;
-      border-top: 1px solid var(--line);
-    }
-    .switch:first-of-type {
-      margin-top: 8px;
-    }
-    .switch input {
-      appearance: none;
-      width: 36px;
-      height: 21px;
-      border-radius: 11px;
-      background: var(--line);
-      position: relative;
-      margin: 0;
-      cursor: pointer;
-      flex: none;
-      transition: background 0.25s;
-    }
-    .switch input::after {
-      content: '';
-      position: absolute;
-      top: 2.5px;
-      left: 2.5px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--surface);
-      transition: translate 0.2s;
-    }
-    .switch input:checked {
-      background: var(--feature);
-    }
-    .switch input:checked::after {
-      translate: 15px 0;
-    }
-    .switch input:focus-visible {
-      outline: 2px solid var(--accent-text);
-      outline-offset: 2px;
-    }
-    .switch input:disabled {
-      opacity: 0.6;
-      cursor: default;
+      @if (saveError()) {
+        <div class="rpanel">
+          <p role="alert">{{ saveError() }}</p>
+        </div>
+      }
+    } @else {
+      <div class="rpanel">
+        <p role="status">{{ 'notificationPreferences.loadingNotificationSettings' | t }}</p>
+      </div>
     }
   `,
+  styleUrl: './profile-rows.scss',
 })
 export class NotificationPreferencesComponent {
   private readonly service = inject(NotificationService);
   private readonly session = inject(SessionService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly switches = SWITCHES;
   protected readonly prefs = signal<NotificationPreferences | null>(null);
@@ -140,20 +86,13 @@ export class NotificationPreferencesComponent {
   constructor() {
     this.session.changes.pipe(takeUntilDestroyed()).subscribe(() => {
       this.prefs.set(null);
-      this.requested = false;
       this.saving.set(false);
+      if (this.auth.user()) this.load();
     });
+    this.load();
   }
-
-  /** Loaded on first expansion, so the profile page makes no extra request on open. */
-  protected open(isOpen: boolean) {
-    if (isOpen && !this.prefs() && !this.requested) this.load();
-  }
-
-  private requested = false;
 
   protected load() {
-    this.requested = true;
     this.loadError.set(null);
     this.service
       .preferences()
@@ -161,7 +100,6 @@ export class NotificationPreferencesComponent {
       .subscribe({
         next: (p) => this.prefs.set(p),
         error: () => {
-          this.requested = false;
           this.loadError.set(translate('notificationPreferences.couldNotLoadNotification'));
         },
       });

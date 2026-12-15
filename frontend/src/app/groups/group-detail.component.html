@@ -83,7 +83,7 @@
           </div>
         </header>
         <div class="msgs">
-          @if (expenses().length === 0) {
+          @if (expenses().length === 0 && notes().length === 0) {
             <p class="gd__empty">{{ 'groupDetail.noExpensesYetAdd' | t }}</p>
           } @else {
             @for (m of months(); track m.label) {
@@ -94,247 +94,176 @@
                   }}</time>
                 </h2>
                 <ul class="xlist">
-                  @for (e of m.items; track e.id) {
-                    <li
-                      class="xitem"
-                      [class.xitem--open]="expandedId() === e.id"
-                      [class.xitem--mine]="paidByMe(e)"
-                    >
-                      @if (!paidByMe(e)) {
-                        <span
-                          class="dc-avatar xitem__av"
-                          aria-hidden="true"
-                          [style]="tint(e.paidBy.id)"
-                          >{{ initials(e.paidBy.displayName) }}</span
-                        >
-                      }
-                      <div class="xbub">
-                        <button
-                          type="button"
-                          class="xrow"
-                          (click)="toggleExpand(e)"
-                          [attr.aria-expanded]="expandedId() === e.id"
-                        >
-                          <span class="xrow__text">
-                            <span class="xrow__sub">{{ paidSub(e) }}</span>
-                            <span class="xrow__title">{{ e.description }}</span>
-                            <span class="xrow__total">{{
-                              display(e.amountMinor, e.currency)
-                            }}</span>
-                          </span>
-                          <span class="xrow__right">
-                            <span class="xrow__delta-label">{{ deltaLabel(e) }}</span>
-                            @if (e.viewerDeltaMinor === 0) {
-                              <span class="xrow__amt">{{ display(0, e.currency) }}</span>
-                            } @else {
-                              <span
-                                class="xrow__amt dc-amount"
-                                [class.dc-amount--owed]="e.viewerDeltaMinor > 0"
-                                [class.dc-amount--owes]="e.viewerDeltaMinor < 0"
-                                >{{
-                                  display(
-                                    e.viewerDeltaMinor < 0
-                                      ? -e.viewerDeltaMinor
-                                      : e.viewerDeltaMinor,
-                                    e.currency
-                                  )
-                                }}</span
-                              >
-                            }
-                          </span>
-                        </button>
-
-                        @if (deleteError(); as failure) {
-                          @if (failure.expenseId === e.id) {
-                            <p role="alert">
-                              {{
-                                'groupDetail.couldNotDeleteDescription'
-                                  | t: { description: e.description, message: failure.message }
-                              }}
-                            </p>
-                          }
+                  @for (item of m.items; track item.key) {
+                    @if (item.e; as e) {
+                      <li
+                        class="xitem"
+                        [class.xitem--open]="expandedId() === e.id"
+                        [class.xitem--mine]="paidByMe(e)"
+                      >
+                        @if (!paidByMe(e)) {
+                          <span
+                            class="dc-avatar xitem__av"
+                            aria-hidden="true"
+                            [style]="tint(e.paidBy.id)"
+                            >{{ initials(e.paidBy.displayName) }}</span
+                          >
                         }
-                        @if (expandedId() === e.id) {
-                          <div class="xdetail">
-                            @if (detailLoading()) {
-                              <div
-                                class="dc-loading"
-                                role="status"
-                                [attr.aria-label]="'groupDetail.loadingDetails' | t"
-                              ></div>
-                            } @else if (detailError()) {
-                              <p role="alert">{{ detailError() }}</p>
-                              <button type="button" class="dc-btn-outline" (click)="retryDetail()">
-                                {{ 'groupDetail.retryExpense' | t }}
-                              </button>
-                            } @else if (detail(); as d) {
-                              @if ((d.contributions?.length ?? 0) > 1) {
-                                @for (c of d.contributions; track c.user.id) {
+                        <div class="xbub">
+                          <button
+                            type="button"
+                            class="xrow"
+                            (click)="toggleExpand(e)"
+                            [attr.aria-expanded]="expandedId() === e.id"
+                          >
+                            <span class="xrow__text">
+                              <span class="xrow__sub">{{ paidSub(e) }}</span>
+                              <span class="xrow__title">{{ e.description }}</span>
+                              <span class="xrow__total">{{
+                                display(e.amountMinor, e.currency)
+                              }}</span>
+                            </span>
+                            <span class="xrow__right">
+                              <span class="xrow__delta-label">{{ deltaLabel(e) }}</span>
+                              @if (e.viewerDeltaMinor === 0) {
+                                <span class="xrow__amt">{{ display(0, e.currency) }}</span>
+                              } @else {
+                                <span
+                                  class="xrow__amt dc-amount"
+                                  [class.dc-amount--owed]="e.viewerDeltaMinor > 0"
+                                  [class.dc-amount--owes]="e.viewerDeltaMinor < 0"
+                                  >{{
+                                    display(
+                                      e.viewerDeltaMinor < 0
+                                        ? -e.viewerDeltaMinor
+                                        : e.viewerDeltaMinor,
+                                      e.currency
+                                    )
+                                  }}</span
+                                >
+                              }
+                            </span>
+                          </button>
+
+                          @if (deleteError(); as failure) {
+                            @if (failure.expenseId === e.id) {
+                              <p role="alert">
+                                {{
+                                  'groupDetail.couldNotDeleteDescription'
+                                    | t: { description: e.description, message: failure.message }
+                                }}
+                              </p>
+                            }
+                          }
+                          @if (expandedId() === e.id) {
+                            <div class="xdetail">
+                              @if (detailLoading()) {
+                                <div
+                                  class="dc-loading"
+                                  role="status"
+                                  [attr.aria-label]="'groupDetail.loadingDetails' | t"
+                                ></div>
+                              } @else if (detailError()) {
+                                <p role="alert">{{ detailError() }}</p>
+                                <button
+                                  type="button"
+                                  class="dc-btn-outline"
+                                  (click)="retryDetail()"
+                                >
+                                  {{ 'groupDetail.retryExpense' | t }}
+                                </button>
+                              } @else if (detail(); as d) {
+                                @if ((d.contributions?.length ?? 0) > 1) {
+                                  @for (c of d.contributions; track c.user.id) {
+                                    <div class="xdetail__line xdetail__line--paid">
+                                      <span class="xdetail__who">{{
+                                        'groupDetail.userPaid' | t: { user: firstName(c.user) }
+                                      }}</span>
+                                      <span class="xdetail__amt">{{
+                                        display(c.amountMinor, d.currency)
+                                      }}</span>
+                                    </div>
+                                  }
+                                } @else {
                                   <div class="xdetail__line xdetail__line--paid">
                                     <span class="xdetail__who">{{
-                                      'groupDetail.userPaid' | t: { user: firstName(c.user) }
+                                      'groupDetail.paidbyPaid' | t: { paidBy: firstName(d.paidBy) }
                                     }}</span>
                                     <span class="xdetail__amt">{{
-                                      display(c.amountMinor, d.currency)
+                                      display(d.amountMinor, d.currency)
                                     }}</span>
                                   </div>
                                 }
-                              } @else {
-                                <div class="xdetail__line xdetail__line--paid">
-                                  <span class="xdetail__who">{{
-                                    'groupDetail.paidbyPaid' | t: { paidBy: firstName(d.paidBy) }
-                                  }}</span>
-                                  <span class="xdetail__amt">{{
-                                    display(d.amountMinor, d.currency)
-                                  }}</span>
-                                </div>
-                              }
-                              @for (p of d.participants; track p.user.id) {
-                                <div class="xdetail__line">
-                                  <span
-                                    class="dc-avatar xdetail__av"
-                                    aria-hidden="true"
-                                    [style]="tint(p.user.id)"
-                                    >{{ initials(p.user.displayName) }}</span
-                                  >
-                                  <span class="xdetail__who"
-                                    >{{ partLabel(p) }}
-                                    @if (sameSnapshotOwner(d, p.user)) {
-                                      <small>{{
-                                        'groupDetail.displaynameSameAccountOriginal'
-                                          | t: { displayName: p.user.displayName }
-                                      }}</small>
-                                    }
-                                  </span>
-                                  <span class="xdetail__amt">{{
-                                    display(p.shareMinor, d.currency)
-                                  }}</span>
-                                </div>
-                              }
-                              <div class="xdetail__actions">
-                                <button
-                                  type="button"
-                                  class="dc-btn-outline"
-                                  (click)="viewHistory(e.id)"
-                                >
-                                  {{ 'groupDetail.expenseHistory' | t }}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="dc-btn-outline"
-                                  (click)="startRefund(d)"
-                                  [disabled]="writePending()"
-                                >
-                                  {{ 'groupDetail.recordRefund' | t }}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="dc-btn-outline"
-                                  (click)="editExpense(e)"
-                                  [disabled]="writePending()"
-                                >
-                                  {{ 'common.edit' | t }}
-                                </button>
-                                <button
-                                  type="button"
-                                  class="xdetail__del"
-                                  (click)="deleteExpense(e)"
-                                  [disabled]="writePending()"
-                                >
-                                  <app-icon name="trash" />{{ 'groupDetail.deleteExpense' | t }}
-                                </button>
-                              </div>
-                              @if (refunds().length) {
-                                <ul class="xrefunds">
-                                  @for (refund of refunds(); track refund.id) {
-                                    <li>
-                                      {{
-                                        'groupDetail.refundedV1ToReceivedby'
-                                          | t
-                                            : {
-                                                v1: display(refund.amountMinor, refund.currency),
-                                                receivedBy: firstName(refund.receivedBy),
-                                                refundedOn: refund.refundedOn,
-                                              }
-                                      }}
-                                      @if (refund.note) {
-                                        · {{ refund.note }}
+                                @for (p of d.participants; track p.user.id) {
+                                  <div class="xdetail__line">
+                                    <span
+                                      class="dc-avatar xdetail__av"
+                                      aria-hidden="true"
+                                      [style]="tint(p.user.id)"
+                                      >{{ initials(p.user.displayName) }}</span
+                                    >
+                                    <span class="xdetail__who"
+                                      >{{ partLabel(p) }}
+                                      @if (sameSnapshotOwner(d, p.user)) {
+                                        <small>{{
+                                          'groupDetail.displaynameSameAccountOriginal'
+                                            | t: { displayName: p.user.displayName }
+                                        }}</small>
                                       }
-                                    </li>
-                                  }
-                                </ul>
-                              }
-                              @if (refundFor() === d.id) {
-                                <form
-                                  class="xrefund-form"
-                                  data-test="refund-form"
-                                  (submit)="$event.preventDefault(); saveRefund(d)"
-                                >
-                                  <p>
-                                    {{ 'groupDetail.moneyTheSellerReturned' | t }}
-                                  </p>
-                                  <label
-                                    ><span class="dc-field-label">{{
-                                      'groupDetail.refundAmountInCurrency'
-                                        | t: { currency: d.currency }
+                                    </span>
+                                    <span class="xdetail__amt">{{
+                                      display(p.shareMinor, d.currency)
                                     }}</span>
-                                    <input
-                                      type="text"
-                                      inputmode="decimal"
-                                      data-test="refund-amount"
-                                      [value]="refundAmount"
-                                      (input)="refundAmount = $any($event.target).value"
-                                    />
-                                  </label>
-                                  <label
-                                    ><span class="dc-field-label">{{
-                                      'groupDetail.dateOfTheRefund' | t
-                                    }}</span>
-                                    <input
-                                      type="date"
-                                      data-test="refund-date"
-                                      [value]="refundedOn"
-                                      (input)="refundedOn = $any($event.target).value"
-                                    />
-                                  </label>
-                                  <label
-                                    ><span class="dc-field-label">{{
-                                      'common.noteOptional' | t
-                                    }}</span>
-                                    <input
-                                      type="text"
-                                      maxlength="280"
-                                      [value]="refundNote"
-                                      (input)="refundNote = $any($event.target).value"
-                                    />
-                                  </label>
-                                  @if (refundError()) {
-                                    <p role="alert">{{ refundError() }}</p>
-                                  }
-                                  <div class="xdetail__actions">
-                                    <button
-                                      type="submit"
-                                      class="dc-btn-accent"
-                                      [disabled]="refundSaving()"
-                                    >
-                                      {{ 'groupDetail.saveRefund' | t }}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      class="dc-btn-outline"
-                                      [disabled]="refundSaving()"
-                                      (click)="cancelRefund()"
-                                    >
-                                      {{ 'common.cancel' | t }}
-                                    </button>
                                   </div>
-                                </form>
+                                }
+                                <div class="xdetail__actions">
+                                  <button
+                                    type="button"
+                                    class="dc-btn-outline"
+                                    (click)="editExpense(e)"
+                                    [disabled]="writePending()"
+                                  >
+                                    {{ 'common.edit' | t }}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    class="xdetail__del"
+                                    (click)="deleteExpense(e)"
+                                    [disabled]="writePending()"
+                                  >
+                                    <app-icon name="trash" />{{ 'groupDetail.deleteExpense' | t }}
+                                  </button>
+                                </div>
                               }
-                            }
-                          </div>
+                            </div>
+                          }
+                        </div>
+                      </li>
+                    } @else if (item.n; as n) {
+                      <li class="sys xnote" [class.xnote--gone]="n.kind === 'EXPENSE_DELETED'">
+                        <app-icon [name]="noteIcon(n)" />
+                        <span
+                          >{{ noteText(n) }}
+                          @if (
+                            n.summary.amountMinor &&
+                            n.summary.currency &&
+                            n.kind !== 'EXPENSE_DELETED'
+                          ) {
+                            ·
+                            <b>{{ display(n.summary.amountMinor, $any(n.summary.currency)) }}</b>
+                          }
+                        </span>
+                        @if (canUndo(n)) {
+                          <button
+                            type="button"
+                            (click)="undoDelete(n.subjectId!)"
+                            [disabled]="loading() || writePending()"
+                          >
+                            {{ 'groupDetail.undo' | t }}
+                          </button>
                         }
-                      </div>
-                    </li>
+                      </li>
+                    }
                   }
                 </ul>
               </section>
@@ -342,215 +271,10 @@
           }
 
           @if (recoveryNotice()) {
-            <p role="status">{{ recoveryNotice() }}</p>
+            <p class="sys" role="status">{{ recoveryNotice() }}</p>
           }
-          @if (lastDeleted(); as gone) {
-            <p class="gd__undo" role="status">
-              <span>{{
-                'groupDetail.expenseWasDeleted' | t: { description: gone.description }
-              }}</span>
-              <button type="button" (click)="undoDelete()" [disabled]="loading() || writePending()">
-                {{ 'groupDetail.undo' | t }}
-              </button>
-            </p>
-          }
-          <button
-            type="button"
-            class="dc-btn-outline"
-            (click)="toggleDeleted()"
-            [attr.aria-expanded]="recoveryOpen()"
-            [disabled]="writePending()"
-          >
-            {{ 'groupDetail.deletedExpenses' | t }}
-          </button>
-          @if (recoveryOpen()) {
-            <section
-              class="gd__recovery"
-              role="region"
-              [attr.aria-label]="'groupDetail.deletedExpenses' | t"
-            >
-              <h2>{{ 'groupDetail.deletedExpenses' | t }}</h2>
-              <p>
-                {{ 'groupDetail.reviewTheRetainedPayer' | t }}
-              </p>
-              <button
-                type="button"
-                class="dc-btn-outline"
-                (click)="reviewDeleted()"
-                [disabled]="recoveryLoading() || writePending()"
-              >
-                {{ 'groupDetail.reloadDeletedExpenses' | t }}
-              </button>
-              @if (recoveryLoading()) {
-                <p role="status">{{ 'groupDetail.loadingDeletedExpenses' | t }}</p>
-              }
-              @if (recoveryError()) {
-                <p role="alert">{{ recoveryError() }}</p>
-              }
-              @if (restoreError(); as failure) {
-                <p role="alert">{{ failure.message }}</p>
-              }
-              @if (!recoveryLoading() && !recoveryError() && deletedExpenses().length === 0) {
-                <p>{{ 'groupDetail.noDeletedExpenses' | t }}</p>
-              }
-              @for (entry of deletedExpenses(); track entry.expense.id) {
-                <article class="gd__snapshot">
-                  <h3>{{ entry.expense.description }}</h3>
-                  <p>
-                    {{
-                      'groupDetail.paidByDisplaynameV1'
-                        | t
-                          : {
-                              displayName: entry.expense.paidBy.displayName,
-                              v1: display(entry.expense.amountMinor, entry.expense.currency),
-                              spentOn: fullDate(entry.expense.spentOn),
-                              splitType: splitLabel(entry.expense.splitType),
-                            }
-                    }}
-                  </p>
-                  <p>
-                    {{ 'groupDetail.deleted' | t }}
-                    <time [attr.datetime]="entry.deletedAt">{{
-                      recordedDate(entry.deletedAt)
-                    }}</time>
-                  </p>
-                  <ul>
-                    @for (participant of entry.expense.participants; track participant.user.id) {
-                      <li>
-                        {{ participant.user.displayName }}:
-                        {{ display(participant.shareMinor, entry.expense.currency) }}
-                      </li>
-                    }
-                  </ul>
-                  <div class="xdetail__actions">
-                    <button
-                      type="button"
-                      class="dc-btn-outline"
-                      (click)="viewHistory(entry.expense.id)"
-                    >
-                      {{ 'groupDetail.expenseHistory' | t }}
-                    </button>
-                    <button
-                      type="button"
-                      class="dc-btn-accent"
-                      (click)="restoreExpense(entry.expense)"
-                      [disabled]="
-                        writePending() ||
-                        loading() ||
-                        !!error() ||
-                        recoveryLoading() ||
-                        !!recoveryError() ||
-                        recoveryNeedsReview()
-                      "
-                    >
-                      {{ 'groupDetail.restoreExpense' | t }}
-                    </button>
-                    @if (restoringId() === entry.expense.id) {
-                      <span role="status">{{ 'groupDetail.restoringExpense' | t }}</span>
-                    }
-                  </div>
-                </article>
-              }
-            </section>
-          }
-
-          @if (historyId(); as expenseId) {
-            <section
-              class="gd__history"
-              role="region"
-              [attr.aria-label]="'groupDetail.expenseHistory' | t"
-            >
-              <h2>{{ 'groupDetail.expenseHistory' | t }}</h2>
-              <button type="button" class="dc-btn-outline" (click)="clearHistory()">
-                {{ 'groupDetail.closeHistory' | t }}
-              </button>
-              @if (historyLoading()) {
-                <p role="status">{{ 'groupDetail.loadingExpenseHistory' | t }}</p>
-              } @else if (historyError()) {
-                <p role="alert">{{ historyError() }}</p>
-                <button type="button" class="dc-btn-outline" (click)="viewHistory(expenseId)">
-                  {{ 'groupDetail.retryHistory' | t }}
-                </button>
-              } @else {
-                <ol>
-                  @for (revision of history(); track revision.version) {
-                    <li>
-                      <p>
-                        <strong>{{ revisionLabel(revision.action) }}</strong> ·
-                        {{ revision.actor?.displayName ?? ('groupDetail.recorderUnknown' | t) }} ·
-                        <time [attr.datetime]="revision.recordedAt">{{
-                          recordedDate(revision.recordedAt)
-                        }}</time>
-                      </p>
-                      @if (revision.action === 'IMPORTED') {
-                        <p>{{ 'groupDetail.importedFromExistingRecords' | t }}</p>
-                      }
-                      @for (snapshot of [revision.before, revision.after]; track $index) {
-                        @if (snapshot) {
-                          <div class="gd__snapshot">
-                            <p>
-                              <strong
-                                >{{
-                                  $index === 0
-                                    ? ('groupDetail.before' | t)
-                                    : ('groupDetail.after' | t)
-                                }}:</strong
-                              >
-                              {{ snapshot.description }} ·
-                              <span class="dc-amount">{{
-                                display(snapshot.amountMinor, snapshot.currency)
-                              }}</span>
-                            </p>
-                            <p>
-                              {{
-                                'groupDetail.paidByDisplaynameSpenton'
-                                  | t
-                                    : {
-                                        displayName: snapshot.paidBy.displayName,
-                                        spentOn: fullDate(snapshot.spentOn),
-                                        splitType: splitLabel(snapshot.splitType),
-                                      }
-                              }}
-                            </p>
-                            <ul>
-                              @for (
-                                participant of snapshot.participants;
-                                track participant.user.id
-                              ) {
-                                <li>
-                                  {{ participant.user.displayName }}
-                                  @if (sameSnapshotOwner(snapshot, participant.user)) {
-                                    <small>{{ 'groupDetail.sameAccountTodayOriginal' | t }}</small>
-                                  }
-                                  :
-                                  {{ display(participant.shareMinor, snapshot.currency) }}
-                                </li>
-                              }
-                            </ul>
-                            @if (snapshot.splits?.length) {
-                              <p>
-                                {{
-                                  'groupDetail.originalInputsSplittype'
-                                    | t: { splitType: splitLabel(snapshot.splitType) }
-                                }}
-                              </p>
-                              <ul [attr.aria-label]="'groupDetail.originalSplitInputs' | t">
-                                @for (input of snapshot.splits; track input.userId) {
-                                  <li>
-                                    {{ inputName(snapshot, input.userId) }}:
-                                    {{ splitInput(snapshot, input.value) }}
-                                  </li>
-                                }
-                              </ul>
-                            }
-                          </div>
-                        }
-                      }
-                    </li>
-                  }
-                </ol>
-              }
-            </section>
+          @if (restoreError(); as failure) {
+            <p class="sys gd__error" role="alert">{{ failure }}</p>
           }
         </div>
         <div class="gd__composer">
@@ -575,35 +299,13 @@
       </div>
       <aside class="gd__side">
         <div class="gd__pills">
-          @for (total of myTotals(); track total.currency) {
-            <span
-              class="pill pill--overall"
-              [class.pill--owed]="total.netMinor > 0"
-              [class.pill--owes]="total.netMinor < 0"
-            >
-              {{ total.currency }}
-              {{
-                total.netMinor > 0
-                  ? ('groupDetail.youAreOwed' | t)
-                  : total.netMinor < 0
-                    ? ('dashboard.youOwe' | t)
-                    : total.hasOpenBalances
-                      ? ('groupDetail.evenOverallOpenBalances' | t)
-                      : ('dashboard.allSquare' | t)
-              }}
-              @if (total.netMinor !== 0) {
-                <strong
-                  class="dc-amount"
-                  [class.dc-amount--owed]="total.netMinor > 0"
-                  [class.dc-amount--owes]="total.netMinor < 0"
-                  >{{
-                    display(total.netMinor < 0 ? -total.netMinor : total.netMinor, total.currency)
-                  }}</strong
-                >
-                {{ 'groupDetail.overall' | t }}
-              }
-            </span>
-          }
+          <!-- One line across currencies, never converted: +$12.00 + ₹1,500.00 -->
+          <div class="pill pill--overall">
+            <span class="pill__label">{{ overallLabel() }}</span>
+            @if (overallOpen()) {
+              <strong><app-money-list [items]="overallItems()" [net]="true" /></strong>
+            }
+          </div>
           @for (b of myBalances(); track b.user.id + (b.currency ?? 'USD')) {
             <span class="pill">
               <span class="dc-avatar pill__av" aria-hidden="true" [style]="tint(b.user.id)">{{

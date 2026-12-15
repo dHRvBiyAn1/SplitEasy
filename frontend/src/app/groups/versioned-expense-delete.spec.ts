@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { storeTestSession } from '../core/auth/auth-test-fixture';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -68,6 +69,7 @@ describe('versioned expense deletion through the group route', () => {
     expect(harness.routeNativeElement!.textContent).toContain('Dinner');
     expect(harness.routeNativeElement!.textContent).toContain('Reload and review');
     http.expectNone((request) => request.method === 'DELETE');
+    flushNotes(http);
     http.verify();
   });
 });

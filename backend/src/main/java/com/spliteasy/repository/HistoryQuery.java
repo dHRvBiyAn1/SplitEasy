@@ -15,9 +15,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 /**
- * H05 read model: active expenses, settlements and refunds of the caller's current, non-deleted
- * groups in one stable {@code (financial_date DESC, id DESC)} keyset order. Authorization is part
- * of every query: rows outside the caller's memberships are never selected.
+ * H05 read model: active expenses and settlements of the caller's current, non-deleted groups in
+ * one stable {@code (financial_date DESC, id DESC)} keyset order. Authorization is part of every
+ * query: rows outside the caller's memberships are never selected.
  */
 @Repository
 public class HistoryQuery {
@@ -78,8 +78,6 @@ public class HistoryQuery {
           + " || ARRAY(SELECT c.participant_id FROM expense_contributions c WHERE c.expense_id=e.id)"
           + " AS parties";
   private static final String PAYMENT_PARTIES = ",ARRAY[p.payer_id,p.payee_id]";
-  private static final String REFUND_PARTIES =
-      ",ARRAY(SELECT rp.participant_id FROM expense_refund_participants rp WHERE rp.refund_id=r.id) || r.received_by";
 
   private static final String PAGE_ENTRIES =
       """
@@ -93,12 +91,6 @@ public class HistoryQuery {
              COALESCE((SELECT max(v.recorded_at) FROM ledger_revisions v WHERE v.payment_id=p.id),p.created_at)
              %2$s
       FROM payments p WHERE p.deleted_at IS NULL AND p.group_id IN (SELECT id FROM scope)
-      UNION ALL
-      SELECT 'REFUND',r.id,r.group_id,r.refunded_on,re.description,r.currency,r.amount_cents,
-             COALESCE((SELECT max(v.recorded_at) FROM ledger_revisions v WHERE v.refund_id=r.id),r.created_at)
-             %5$s
-      FROM expense_refunds r JOIN expenses re ON re.id=r.expense_id
-      WHERE r.deleted_at IS NULL AND re.deleted_at IS NULL AND r.group_id IN (SELECT id FROM scope)
       """;
 
   private static String pageEntries(HistoryFilter filter) {
@@ -107,15 +99,14 @@ public class HistoryQuery {
         friend ? EXPENSE_PARTIES : "",
         friend ? PAYMENT_PARTIES : "",
         name("p.payer_id"),
-        name("p.payee_id"),
-        friend ? REFUND_PARTIES : "");
+        name("p.payee_id"));
   }
 
   private static final String EXPORT_ENTRIES =
       """
       SELECT 'EXPENSE' AS type,e.id AS transaction_id,e.group_id,e.spent_on AS financial_date,
              e.description,e.currency,e.amount_cents AS amount_minor,
-             ep.user_id AS participant_id,%6$s AS participant_name,
+             ep.user_id AS participant_id,%5$s AS participant_name,
              ep.paid_cents AS paid_minor,
              ep.share_cents AS owed_minor,0::bigint AS settlement_minor,
              ep.paid_cents - ep.share_cents AS net_minor,
@@ -135,8 +126,8 @@ public class HistoryQuery {
       ) ep
       WHERE e.deleted_at IS NULL AND e.group_id IN (SELECT id FROM scope)
       UNION ALL
-      SELECT 'PAYMENT',p.id,p.group_id,p.paid_on,%4$s || ' paid ' || %5$s,p.currency,p.amount_cents,
-             s.participant_id,%7$s,0::bigint,0::bigint,s.settlement_minor,s.settlement_minor,
+      SELECT 'PAYMENT',p.id,p.group_id,p.paid_on,%3$s || ' paid ' || %4$s,p.currency,p.amount_cents,
+             s.participant_id,%6$s,0::bigint,0::bigint,s.settlement_minor,s.settlement_minor,
              (SELECT v.actor->>'displayName' FROM ledger_revisions v
               WHERE v.payment_id=p.id ORDER BY v.version DESC LIMIT 1),
              COALESCE((SELECT max(v.recorded_at) FROM ledger_revisions v WHERE v.payment_id=p.id),p.created_at)
@@ -145,28 +136,6 @@ public class HistoryQuery {
       CROSS JOIN LATERAL (VALUES (p.payer_id,p.amount_cents),(p.payee_id,-p.amount_cents))
         AS s(participant_id,settlement_minor)
       WHERE p.deleted_at IS NULL AND p.group_id IN (SELECT id FROM scope)
-      UNION ALL
-      SELECT 'REFUND',r.id,r.group_id,r.refunded_on,re.description,r.currency,r.amount_cents,
-             rp.participant_id,%8$s,
-             CASE WHEN rp.participant_id=r.received_by THEN -r.amount_cents ELSE 0::bigint END,
-             -rp.share_cents,0::bigint,
-             CASE WHEN rp.participant_id=r.received_by THEN -r.amount_cents ELSE 0::bigint END
-               + rp.share_cents,
-             (SELECT v.actor->>'displayName' FROM ledger_revisions v
-              WHERE v.refund_id=r.id ORDER BY v.version DESC LIMIT 1),
-             COALESCE((SELECT max(v.recorded_at) FROM ledger_revisions v WHERE v.refund_id=r.id),r.created_at)
-             %3$s
-      FROM expense_refunds r
-      JOIN expenses re ON re.id=r.expense_id
-      CROSS JOIN LATERAL (
-        -- the recipient always gets a row, even when the split excluded them (owed 0)
-        SELECT participant_id,share_cents FROM expense_refund_participants WHERE refund_id=r.id
-        UNION ALL
-        SELECT r.received_by,0::bigint
-        WHERE NOT EXISTS (SELECT 1 FROM expense_refund_participants
-                          WHERE refund_id=r.id AND participant_id=r.received_by)
-      ) rp
-      WHERE r.deleted_at IS NULL AND re.deleted_at IS NULL AND r.group_id IN (SELECT id FROM scope)
       """;
 
   private static String exportEntries(HistoryFilter filter) {
@@ -174,12 +143,10 @@ public class HistoryQuery {
     return EXPORT_ENTRIES.formatted(
         friend ? EXPENSE_PARTIES : "",
         friend ? PAYMENT_PARTIES : "",
-        friend ? REFUND_PARTIES : "",
         name("p.payer_id"),
         name("p.payee_id"),
         name("ep.user_id"),
-        name("s.participant_id"),
-        name("rp.participant_id"));
+        name("s.participant_id"));
   }
 
   /** {@code WHERE} over the {@code entries} CTE; params are appended in placeholder order. */

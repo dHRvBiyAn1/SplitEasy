@@ -16,6 +16,7 @@ import { SessionService } from './session.service';
 import { AuthService } from './auth.service';
 import { vi } from 'vitest';
 import { testJwt } from './auth-test-fixture';
+import { settleNotificationPrefs } from '../../testing/profile-requests';
 
 const alice = { id: 'alice', displayName: 'Alice', email: 'alice@example.test' };
 const response = {
@@ -39,7 +40,11 @@ describe('cookie-backed browser session continuity', () => {
     localStorage.clear();
     sessionStorage.clear();
   });
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    const http = TestBed.inject(HttpTestingController);
+    settleNotificationPrefs(http);
+    http.verify();
+  });
 
   it('keeps an explicit local logout after a reload even when server sign-out failed', async () => {
     TestBed.configureTestingModule({

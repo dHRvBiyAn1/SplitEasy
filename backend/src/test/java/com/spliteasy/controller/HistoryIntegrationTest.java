@@ -21,7 +21,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.JsonNode;
 
-/** H05: bounded cursor history over expenses, settlements and refunds, plus CSV export. */
+/** H05: bounded cursor history over expenses, settlements, plus CSV export. */
 @AutoConfigureMockMvc
 class HistoryIntegrationTest extends AbstractIntegrationTest {
   @org.springframework.beans.factory.annotation.Autowired
@@ -84,15 +84,6 @@ class HistoryIntegrationTest extends AbstractIntegrationTest {
     return created(payer, "/api/groups/" + group + "/payments", body);
   }
 
-  String refund(AuthResponse by, String group, String expense, long amount, String on)
-      throws Exception {
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("amountMinor", amount);
-    body.put("currency", "USD");
-    body.put("refundedOn", on);
-    return created(by, "/api/groups/" + group + "/expenses/" + expense + "/refunds", body);
-  }
-
   String created(AuthResponse who, String path, Object body) throws Exception {
     MvcResult r =
         mockMvc
@@ -145,19 +136,17 @@ class HistoryIntegrationTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void groupHistoryListsActiveExpensesSettlementsAndRefundsByFinancialDateNewestFirst()
-      throws Exception {
+  void groupHistoryListsActiveExpensesAndSettlementsByFinancialDateNewestFirst() throws Exception {
     var f = fixture("Trip");
     String dinner = expense(f.alice(), f.group(), "Dinner", 9000, "USD", "2026-03-01");
     String taxi = expense(f.bob(), f.group(), "Taxi", 3000, "USD", "2026-03-04");
     String settle = payment(f.bob(), f.alice(), f.group(), 1000, "2026-03-03");
-    String back = refund(f.alice(), f.group(), dinner, 900, "2026-03-02");
     String gone = expense(f.carol(), f.group(), "Mistake", 500, "USD", "2026-03-05");
     deleteExpense(f.carol(), f.group(), gone);
 
     JsonNode page = page(f.alice(), Map.of("groupId", f.group()));
 
-    assertThat(ids(page)).containsExactly(taxi, settle, back, dinner);
+    assertThat(ids(page)).containsExactly(taxi, settle, dinner);
     assertThat(page.get("nextCursor").isNull()).isTrue();
     JsonNode first = page.get("items").get(0);
     assertThat(first.get("type").asText()).isEqualTo("EXPENSE");
@@ -169,8 +158,6 @@ class HistoryIntegrationTest extends AbstractIntegrationTest {
     assertThat(first.get("groupName").asText()).isEqualTo("Trip");
     assertThat(first.hasNonNull("updatedAt")).isTrue();
     assertThat(page.get("items").get(1).get("type").asText()).isEqualTo("PAYMENT");
-    assertThat(page.get("items").get(2).get("type").asText()).isEqualTo("REFUND");
-    assertThat(page.get("items").get(2).get("amountMinor").asLong()).isEqualTo(900);
   }
 
   @Test
@@ -327,15 +314,14 @@ class HistoryIntegrationTest extends AbstractIntegrationTest {
     var f = fixture("=Trip");
     String dinner = expense(f.alice(), f.group(), "=HYPERLINK(\"x\")", 9000, "USD", "2026-03-01");
     String settle = payment(f.bob(), f.alice(), f.group(), 1000, "2026-03-03");
-    String back = refund(f.alice(), f.group(), dinner, 900, "2026-03-02");
     String kwd = expense(f.bob(), f.group(), "Souk, \"big\"", 1000, "KWD", "2026-03-04");
     String alice = f.alice().user().id().toString();
     String bob = f.bob().user().id().toString();
 
     var rows = csv(f.alice(), Map.of("groupId", f.group()), 200);
 
-    // One row per participant per entry: 3 + 2 + 3 + 3.
-    assertThat(rows).hasSize(11);
+    // One row per participant per entry: 3 + 2 + 3.
+    assertThat(rows).hasSize(8);
     assertThat(rows.get(0).get("transaction_id")).isEqualTo(kwd);
     assertThat(rows.get(0).get("amount")).isEqualTo("1.000");
     assertThat(rows.get(0).get("description")).isEqualTo("Souk, \"big\"");
@@ -367,18 +353,6 @@ class HistoryIntegrationTest extends AbstractIntegrationTest {
     assertThat(bobSettle)
         .containsEntry("settlement_minor", "1000")
         .containsEntry("net_minor", "1000");
-    var aliceRefund =
-        rows.stream()
-            .filter(r -> r.get("transaction_id").equals(back))
-            .filter(r -> r.get("participant_id").equals(alice))
-            .findFirst()
-            .get();
-    assertThat(aliceRefund)
-        .containsEntry("type", "REFUND")
-        .containsEntry("paid_minor", "-900")
-        .containsEntry("owed_minor", "-300")
-        .containsEntry("net_minor", "-600");
-
     // Totals reconcile per currency: nets sum to zero; distinct ids recover each entry total once.
     Map<String, Long> nets = new LinkedHashMap<>();
     Map<String, Long> totals = new LinkedHashMap<>();
@@ -415,38 +389,6 @@ class HistoryIntegrationTest extends AbstractIntegrationTest {
     assertThat(rows.stream().mapToLong(r -> Long.parseLong(r.get("net_minor"))).sum()).isZero();
     assertThat(rows.stream().mapToLong(r -> Long.parseLong(r.get("paid_minor"))).sum())
         .isEqualTo(1000);
-  }
-
-  @Test
-  void csvKeepsTheRefundRecipientRowWhenThePayerIsNotInTheSplit() throws Exception {
-    var f = fixture("Treat");
-    Map<String, Object> body = new LinkedHashMap<>();
-    body.put("description", "Treat");
-    body.put("amountMinor", 1000);
-    body.put("currency", "USD");
-    body.put("paidByUserId", f.alice().user().id());
-    body.put("splitType", "EQUAL");
-    body.put("participantUserIds", List.of(f.bob().user().id(), f.carol().user().id()));
-    body.put("spentOn", "2026-03-01");
-    String treat = created(f.alice(), "/api/groups/" + f.group() + "/expenses", body);
-    String back = refund(f.alice(), f.group(), treat, 400, "2026-03-02");
-
-    var rows =
-        csv(f.alice(), Map.of("groupId", f.group()), 200).stream()
-            .filter(r -> r.get("transaction_id").equals(back))
-            .toList();
-
-    assertThat(rows).hasSize(3);
-    var recipient =
-        rows.stream()
-            .filter(r -> r.get("participant_id").equals(f.alice().user().id().toString()))
-            .findFirst()
-            .get();
-    assertThat(recipient)
-        .containsEntry("paid_minor", "-400")
-        .containsEntry("owed_minor", "0")
-        .containsEntry("net_minor", "-400");
-    assertThat(rows.stream().mapToLong(r -> Long.parseLong(r.get("net_minor"))).sum()).isZero();
   }
 
   /** Alice and Bob saved each other; one personal expense between them. Returns its id. */

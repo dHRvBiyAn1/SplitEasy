@@ -1,19 +1,27 @@
-import { MoneyComponent } from '../shared/money.component';
-import { IconComponent, IconName } from '../shared/icon.component';
-import { Component, computed, effect, inject } from '@angular/core';
+import { MoneyComponent, MoneyListComponent } from '../shared/money.component';
+import { GroupArtComponent } from '../shared/group-art.component';
+import { IconComponent } from '../shared/icon.component';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { ParticipantSummary } from '../groups/participant.models';
 import { avatarTint } from '../core/avatar';
 import { ModalService } from '../modals/modal.service';
-import { ActivityItem, GroupType, dashboardTotals, groupTotals } from './dashboard.models';
+import { ActivityItem, dashboardTotals, groupNets } from './dashboard.models';
 import { DashboardService } from './dashboard.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
-import { intlLocale, translate } from '../core/i18n/i18n.service';
+import { translate } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [TranslatePipe, RouterLink, MoneyComponent, IconComponent],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    MoneyComponent,
+    MoneyListComponent,
+    IconComponent,
+    GroupArtComponent,
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -25,7 +33,7 @@ export class DashboardComponent {
   protected readonly data = this.dashboard.data;
   protected readonly loading = this.dashboard.loading;
   protected readonly totals = dashboardTotals;
-  protected readonly groupTotals = groupTotals;
+  protected readonly nets = groupNets;
 
   protected readonly firstNameOf = computed(() =>
     this.firstName(this.auth.user()?.displayName ?? ''),
@@ -38,17 +46,6 @@ export class DashboardComponent {
   retry(): void {
     this.dashboard.revalidate();
   }
-
-  /** Like a chat, the overview opens at the newest activity. */
-  private opened = false;
-  private readonly openAtNewest = effect(() => {
-    if (this.opened || !this.data()) return;
-    this.opened = true;
-    setTimeout(() => {
-      const root = document.documentElement;
-      root.scrollTop = root.scrollHeight;
-    });
-  });
 
   greeting(): string {
     const h = new Date().getHours();
@@ -83,42 +80,16 @@ export class DashboardComponent {
     return avatarTint(id);
   }
 
-  /** The feed reads like a conversation: oldest first, one day pill per day. */
-  protected readonly activityDays = computed(() => {
-    const out: { label: string; items: ActivityItem[] }[] = [];
-    for (const a of [...(this.data()?.activity ?? [])].reverse()) {
-      const label = new Date(a.date + 'T00:00:00').toLocaleDateString(intlLocale(), {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-      });
-      const last = out[out.length - 1];
-      if (last?.label === label) last.items.push(a);
-      else out.push({ label, items: [a] });
-    }
-    return out;
-  });
-
-  typeIcon(type: GroupType): IconName {
-    return (
-      { TRIP: 'trip', HOME: 'home', DINING: 'dining', EVENT: 'event', OTHER: 'other' } as const
-    )[type];
+  /** The newest line in the group's conversation, when it is in the dashboard's recent activity. */
+  lastActivity(groupId: string): string | null {
+    const a = this.data()?.activity.find((x) => x.groupId === groupId);
+    if (!a) return null;
+    return a.kind === 'PAYMENT'
+      ? `${this.firstName(a.actor.displayName)} → ${this.firstName(a.counterparty?.displayName ?? '')}`
+      : `${this.firstName(a.actor.displayName)}: ${a.description}`;
   }
 
   typeLabel(type: string): string {
     return translate(`groupType.${type}`);
-  }
-
-  activityTitle(a: ActivityItem): string {
-    if (a.kind === 'PAYMENT') {
-      const payer = this.isMe(a.actor)
-        ? translate('dashboard.you')
-        : this.firstName(a.actor.displayName);
-      const payee = this.isMe(a.counterparty)
-        ? 'you'
-        : this.firstName(a.counterparty?.displayName ?? '');
-      return translate('dashboard.payerPaidPayee', { payer, payee });
-    }
-    return a.description;
   }
 }

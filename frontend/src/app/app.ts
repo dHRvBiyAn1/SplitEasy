@@ -1,8 +1,7 @@
-import { groupTotals } from './dashboard/dashboard.models';
+import { groupNets } from './dashboard/dashboard.models';
 import {
   Component,
   HostListener,
-  afterNextRender,
   computed,
   effect,
   inject,
@@ -18,14 +17,12 @@ import { DashboardService } from './dashboard/dashboard.service';
 import { NotificationService } from './notification/notification.service';
 import { ProfileService } from './core/profile.service';
 import { ThemeService } from './core/theme.service';
-import { SmoothScrollService } from './core/smooth-scroll.service';
 import { ModalsComponent } from './modals/modals.component';
 import { ModalService } from './modals/modal.service';
 import { ModalShellComponent } from './modals/modal-shell.component';
 import { IconComponent } from './shared/icon.component';
-import { MoneyComponent } from './shared/money.component';
+import { MoneyComponent, MoneyListComponent } from './shared/money.component';
 import { IconName } from './shared/icon.component';
-import { ScrollbarComponent } from './shared/scrollbar.component';
 import { avatarTint } from './core/avatar';
 import { GroupType } from './dashboard/dashboard.models';
 import { intlLocale } from './core/i18n/i18n.service';
@@ -41,13 +38,13 @@ import { TranslatePipe } from './core/i18n/translate.pipe';
     ModalShellComponent,
     IconComponent,
     MoneyComponent,
-    ScrollbarComponent,
+    MoneyListComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
-  protected readonly groupTotals = groupTotals;
+  protected readonly groupNets = groupNets;
   private readonly auth = inject(AuthService);
   private readonly dashboard = inject(DashboardService);
   private readonly profile = inject(ProfileService);
@@ -72,6 +69,8 @@ export class App {
   protected readonly activeGroupId = computed(
     () => this.currentUrl().match(/^\/groups\/([^/?#]+)/)?.[1] ?? null,
   );
+  /** Adding an expense is a group-page action. */
+  protected readonly onGroupPage = computed(() => this.activeGroupId() !== null);
   private readonly currentUrl = signal(this.router.url);
   protected readonly isAuthRoute = computed(() =>
     /^\/(login|register|forgot-password|account-action|invitation)(?:[/?#]|$)/.test(
@@ -122,8 +121,6 @@ export class App {
     effect(() => {
       if (this.modal.active()) this.groupsOpen.set(false);
     });
-    const smooth = inject(SmoothScrollService);
-    afterNextRender(() => smooth.init());
   }
   @HostListener('window:focus')
   @HostListener('document:visibilitychange')

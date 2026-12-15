@@ -1,14 +1,14 @@
 import { SplitInput, SplitType } from '../expenses/expense.models';
 
 /** Only ratio splits can be saved; amounts would not survive an amount change. */
-export type SavableSplitType = Extract<SplitType, 'EQUAL' | 'PERCENTAGE' | 'WEIGHTS'>;
+export type SavableSplitType = Extract<SplitType, 'EQUAL' | 'PERCENTAGE'>;
 
 export interface SplitRule {
   id: string;
   groupId: string;
   name: string;
   splitType: SavableSplitType;
-  /** EQUAL: the participant set (value 1); PERCENTAGE: basis points; WEIGHTS: units. */
+  /** EQUAL: the participant set (value 1); PERCENTAGE: basis points. */
   inputs: SplitInput[];
   version: number;
   createdAt: string;

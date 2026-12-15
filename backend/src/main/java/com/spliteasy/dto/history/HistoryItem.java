@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /**
  * One financial entry in a history page. {@code financialDate} is the user-chosen date (spent on,
- * paid on, refunded on); {@code updatedAt} is the entry's latest attributable revision time.
+ * paid on); {@code updatedAt} is the entry's latest attributable revision time.
  */
 public record HistoryItem(
     HistoryType type,

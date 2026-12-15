@@ -11,33 +11,33 @@ import { BalanceService } from '../balances/balance.service';
 import { GroupType, PersonBalance } from '../dashboard/dashboard.models';
 import { DashboardService } from '../dashboard/dashboard.service';
 import { Currency, CURRENCY_EXPONENT } from '../shared/currency';
-import { formatMoney } from '../shared/money.component';
+import { MoneyListComponent, formatMoney } from '../shared/money.component';
 import { ExpenseService } from '../expenses/expense.service';
-import {
-  ExpenseResponse,
-  ExpenseSummary,
-  SplitShare,
-  ExpenseRevision,
-  DeletedExpense,
-} from '../expenses/expense.models';
+import { ExpenseResponse, ExpenseSummary, SplitShare } from '../expenses/expense.models';
+import { ActivityService } from '../activity/activity.service';
+import { ActivityItem, describeEvent } from '../activity/activity.models';
 import { ModalService } from '../modals/modal.service';
 import { avatarTint, groupGlyphTint } from '../core/avatar';
 import { GroupService } from './group.service';
-import { PaymentService } from '../payments/payment.service';
-import { RefundResponse } from '../payments/payment.models';
 import { financialRoster, ownedIdentities, viewerIdentity, GroupResponse } from './group.models';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { intlLocale, translate } from '../core/i18n/i18n.service';
 
+/** One line of the conversation: an expense message or a note about a change. */
+interface ThreadEntry {
+  key: string;
+  e?: ExpenseSummary;
+  n?: ActivityItem;
+}
 interface MonthGroup {
   label: string;
   iso: string;
-  items: ExpenseSummary[];
+  items: ThreadEntry[];
 }
 
 @Component({
   selector: 'app-group-detail',
-  imports: [TranslatePipe, RouterLink, IconComponent],
+  imports: [TranslatePipe, RouterLink, IconComponent, MoneyListComponent],
   templateUrl: './group-detail.component.html',
   styleUrl: './group-detail.component.scss',
 })
@@ -85,27 +85,17 @@ export class GroupDetailComponent implements OnInit {
   private detailRequest?: Subscription;
   private readonly detailCache = new Map<string, ExpenseResponse>();
 
-  protected readonly historyId = signal<string | null>(null);
-  protected readonly history = signal<ExpenseRevision[]>([]);
-  protected readonly historyLoading = signal(false);
-  protected readonly historyError = signal<string | null>(null);
-  private historyRequest?: Subscription;
-
-  protected readonly recoveryOpen = signal(false);
-  protected readonly deletedExpenses = signal<DeletedExpense[]>([]);
-  protected readonly recoveryLoading = signal(false);
-  protected readonly recoveryError = signal<string | null>(null);
-  protected readonly restoreError = signal<{ expenseId: string; message: string } | null>(null);
-  protected readonly recoveryNeedsReview = signal(false);
+  /** Group activity shown inside the conversation: every edit, delete, restore, payment and member change. */
+  protected readonly notes = signal<ActivityItem[]>([]);
+  private notesRequest?: Subscription;
+  private readonly activity = inject(ActivityService);
   protected readonly recoveryNotice = signal<string | null>(null);
-  /** The last expense this person deleted, offered back as an Undo line. */
-  protected readonly lastDeleted = signal<{ id: string; description: string } | null>(null);
+  protected readonly restoreError = signal<string | null>(null);
   protected readonly restoringId = signal<string | null>(null);
   protected readonly writePending = computed(() => !!this.deletingId() || !!this.restoringId());
 
   /** Archived groups are read-only: history stays, new expenses and settlements are refused. */
   protected readonly archived = computed(() => !!this.group()?.archivedAt);
-  private recoveryRequest?: Subscription;
 
   protected groupId = ''; // read by the template for the settings link
 
@@ -133,28 +123,35 @@ export class GroupDetailComponent implements OnInit {
   /** Like a conversation: oldest first, newest at the bottom, one day pill per day. */
   protected readonly months = computed<MonthGroup[]>(() => {
     const out: MonthGroup[] = [];
-    const ordered = [...this.expenses()].sort(
-      (a, b) =>
-        a.spentOn.localeCompare(b.spentOn) || (a.createdAt ?? '').localeCompare(b.createdAt ?? ''),
-    );
-    for (const e of ordered) {
-      const label = this.dayLabel(e.spentOn);
+    // Expenses sit on their spending date; notes on the day the change happened.
+    const local = (iso: string) => {
+      const d = new Date(iso);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const rows = [
+      ...this.expenses().map((e) => ({
+        day: e.spentOn,
+        at: e.createdAt ?? '',
+        entry: { key: 'e' + e.id, e },
+      })),
+      ...this.notes().map((n) => ({
+        day: local(n.occurredAt),
+        at: n.occurredAt,
+        entry: { key: 'n' + n.id, n },
+      })),
+    ].sort((a, b) => a.day.localeCompare(b.day) || a.at.localeCompare(b.at));
+    for (const row of rows) {
+      const label = this.dayLabel(row.day);
       const last = out[out.length - 1];
-      if (last && last.label === label) {
-        last.items.push(e);
-      } else {
-        out.push({ label, iso: e.spentOn, items: [e] });
-      }
+      if (last && last.label === label) last.items.push(row.entry);
+      else out.push({ label, iso: row.day, items: [row.entry] });
     }
     return out;
   });
 
   constructor() {
     this.session.changes.pipe(takeUntilDestroyed()).subscribe(() => {
-      this.clearHistory();
-      this.clearRecovery();
-      this.recoveryNotice.set(null);
-      this.lastDeleted.set(null);
+      this.clearNotes();
       this.group.set(null);
       this.myBalances.set([]);
       this.ledgerCurrencies.set([]);
@@ -184,10 +181,7 @@ export class GroupDetailComponent implements OnInit {
         return;
       }
       this.scopeChanges.next();
-      this.clearHistory();
-      this.clearRecovery();
-      this.recoveryNotice.set(null);
-      this.lastDeleted.set(null);
+      this.clearNotes();
       this.group.set(null);
       this.myBalances.set([]);
       this.ledgerCurrencies.set([]);
@@ -208,15 +202,8 @@ export class GroupDetailComponent implements OnInit {
     if (this.writePending()) return;
     if (!force && this.loadRequest && !this.loadRequest.closed) return;
     this.loadRequest?.unsubscribe();
-    if (this.recoveryOpen() && (force || !this.recoveryRequest || this.recoveryRequest.closed)) {
-      this.loadDeleted(true);
-    }
-    const historyId = this.historyId();
-    if (!force && historyId && !this.historyLoading() && !this.historyError()) {
-      this.viewHistory(historyId, true);
-    }
+    this.loadNotes();
     if (force) {
-      this.clearHistory();
       this.detailRequest?.unsubscribe();
       this.detailCache.clear();
       this.expandedId.set(null);
@@ -254,10 +241,7 @@ export class GroupDetailComponent implements OnInit {
       error: (err) => {
         if (err?.status === 403 || err?.status === 404) {
           this.detailRequest?.unsubscribe();
-          this.clearHistory();
-          this.clearRecovery();
-          this.recoveryNotice.set(null);
-          this.lastDeleted.set(null);
+          this.clearNotes();
           this.group.set(null);
           this.myBalances.set([]);
           this.ledgerCurrencies.set([]);
@@ -291,107 +275,7 @@ export class GroupDetailComponent implements OnInit {
   }
 
   /** Expand a row to show its split, or collapse it if it's already open. */
-  // --- refunds: money the seller returned out of one expense ---------------
-  private readonly payments = inject(PaymentService);
-  private refundRequest?: Subscription;
-  protected readonly refunds = signal<RefundResponse[]>([]);
-  protected readonly refundFor = signal<string | null>(null);
-  protected readonly refundSaving = signal(false);
-  protected readonly refundError = signal<string | null>(null);
-  protected refundAmount = '';
-  protected refundedOn = '';
-  protected refundNote = '';
-
-  startRefund(expense: ExpenseResponse): void {
-    if (this.writePending()) return;
-    this.refundFor.set(expense.id);
-    this.refundError.set(null);
-    this.refundAmount = '';
-    this.refundedOn = expense.spentOn;
-    this.refundNote = '';
-    this.loadRefunds(expense);
-  }
-
-  private loadRefunds(expense: ExpenseResponse): void {
-    this.refundRequest?.unsubscribe();
-    this.refunds.set([]);
-    this.refundRequest = this.payments
-      .listRefunds(this.groupId, expense.id)
-      .pipe(takeUntil(this.session.changes), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (refunds) => this.refunds.set(refunds),
-        error: () => this.refundError.set(translate('groupDetail.couldNotLoadThis2')),
-      });
-  }
-
-  cancelRefund(): void {
-    if (this.refundSaving()) return;
-    this.refundFor.set(null);
-    this.refundError.set(null);
-  }
-
-  /** The remainder guard runs here too, so an impossible refund never leaves the browser. */
-  saveRefund(expense: ExpenseResponse): void {
-    if (this.refundSaving()) return;
-    const currency = expense.currency ?? 'USD';
-    const minor = this.toMinorUnits(this.refundAmount, currency);
-    const remaining =
-      expense.amountMinor - this.refunds().reduce((sum, r) => sum + r.amountMinor, 0);
-    if (minor === null || minor <= 0) {
-      this.refundError.set(translate('groupDetail.enterARefundAmount'));
-      return;
-    }
-    if (minor > remaining) {
-      this.refundError.set(
-        translate('groupDetail.onlyCurrencyIsLeft', {
-          currency: this.display(remaining, currency),
-        }),
-      );
-      return;
-    }
-    if (!this.refundedOn) {
-      this.refundError.set(translate('groupDetail.chooseTheDateOf'));
-      return;
-    }
-    this.refundSaving.set(true);
-    this.refundError.set(null);
-    this.payments
-      .recordRefund(this.groupId, expense.id, {
-        amountMinor: minor,
-        currency,
-        refundedOn: this.refundedOn,
-        note: this.refundNote.trim() ? this.refundNote.trim() : null,
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (refund) => {
-          this.refundSaving.set(false);
-          this.refundFor.set(null);
-          this.refunds.update((existing) => [refund, ...existing]);
-          this.dashboard.refresh();
-        },
-        error: (err) => {
-          this.refundSaving.set(false);
-          this.refundError.set(
-            err.status === 400
-              ? translate('groupDetail.thisRefundIsLarger')
-              : translate('groupDetail.couldNotRecordThis'),
-          );
-        },
-      });
-  }
-
-  private toMinorUnits(value: string, currency: Currency): number | null {
-    const text = value.trim();
-    if (!text) return null;
-    const parsed = Number(text);
-    if (!Number.isFinite(parsed)) return null;
-    const minor = Math.round(parsed * 10 ** CURRENCY_EXPONENT[currency]);
-    return Number.isSafeInteger(minor) ? minor : null;
-  }
-
-  toggleExpand(e: ExpenseSummary, preserveHistory = false): void {
-    if (!preserveHistory) this.clearHistory();
+  toggleExpand(e: ExpenseSummary, _keep = false): void {
     this.detailRequest?.unsubscribe();
     this.detailError.set(null);
     if (this.expandedId() === e.id) {
@@ -453,7 +337,6 @@ export class GroupDetailComponent implements OnInit {
         this.expandedId.set(null);
         this.detail.set(null);
         this.deletingId.set(null);
-        this.lastDeleted.set({ id: e.id, description: e.description });
         this.dashboard.refresh(); // effect() re-pulls this group's expenses + balances
       },
       error: (err) => {
@@ -466,22 +349,113 @@ export class GroupDetailComponent implements OnInit {
     });
   }
 
-  /** Deleting is recoverable, so it asks for no confirmation; this puts the expense straight back. */
-  undoDelete(): void {
-    const gone = this.lastDeleted();
-    if (!gone || this.writePending() || this.loading()) return;
+  /** Deleting is recoverable, so it asks for no confirmation. Undo on the delete note puts it straight back. */
+  undoDelete(expenseId: string): void {
+    if (this.writePending() || this.loading()) return;
+    this.restoreError.set(null);
+    this.recoveryNotice.set(null);
+    this.restoringId.set(expenseId);
     this.scoped(this.expensesApi.listDeleted(this.groupId)).subscribe({
       next: (deleted) => {
-        const entry = deleted.find((d) => d.expense.id === gone.id);
-        this.lastDeleted.set(null);
-        if (entry) this.restoreExpense(entry.expense);
+        const entry = deleted.find((d) => d.expense.id === expenseId);
+        const version = entry?.expense.version;
+        if (!entry || !Number.isSafeInteger(version) || version! < 0) {
+          this.restoringId.set(null);
+          this.restoreError.set(translate('groupDetail.couldNotRestoreThis'));
+          return;
+        }
+        this.scoped(this.expensesApi.restoreExpense(this.groupId, expenseId, version!)).subscribe({
+          next: () => {
+            this.restoringId.set(null);
+            this.recoveryNotice.set(translate('groupDetail.expenseRestoredBalancesHave'));
+            this.dashboard.refresh();
+          },
+          error: (err) => {
+            this.restoringId.set(null);
+            this.restoreError.set(
+              !err?.status || err.status >= 500
+                ? translate('groupDetail.couldNotConfirmRestoration')
+                : (err?.error?.message ?? translate('groupDetail.couldNotRestoreThis')),
+            );
+          },
+        });
       },
       error: () => {
-        this.lastDeleted.set(null);
-        this.recoveryOpen.set(true);
-        this.loadDeleted();
+        this.restoringId.set(null);
+        this.restoreError.set(translate('groupDetail.couldNotRestoreThis'));
       },
     });
+  }
+
+  private clearNotes(): void {
+    this.notesRequest?.unsubscribe();
+    this.notes.set([]);
+    this.recoveryNotice.set(null);
+    this.restoreError.set(null);
+    this.restoringId.set(null);
+  }
+
+  /** Notes are a best-effort extra: if the activity read fails, the expenses still show. */
+  private loadNotes(): void {
+    this.notesRequest?.unsubscribe();
+    const groupId = this.groupId;
+    this.notesRequest = this.scoped(this.activity.page(groupId)).subscribe({
+      next: (page) => {
+        if (groupId === this.groupId)
+          this.notes.set(page.items.filter((n) => n.kind !== 'EXPENSE_CREATED'));
+      },
+      error: () => this.notes.set([]),
+    });
+  }
+
+  protected readonly overallItems = computed(() =>
+    this.myTotals().map((t) => ({ currency: t.currency, minor: t.netMinor })),
+  );
+
+  protected readonly overallOpen = computed(() => this.myTotals().some((t) => t.netMinor !== 0));
+
+  overallLabel(): string {
+    const totals = this.myTotals();
+    if (totals.some((t) => t.netMinor !== 0)) return translate('dashboard.yourOverallBalance');
+    return totals.some((t) => t.hasOpenBalances)
+      ? translate('groupDetail.evenOverallOpenBalances')
+      : translate('dashboard.allSquare');
+  }
+
+  noteIcon(n: ActivityItem): IconName {
+    if (n.kind.startsWith('PAYMENT')) return 'wallet';
+    if (n.kind === 'EXPENSE_DELETED') return 'trash';
+    if (n.kind === 'EXPENSE_RESTORED') return 'undo';
+    if (n.kind.startsWith('EXPENSE')) return 'edit';
+    if (n.kind.startsWith('MEMBER')) return 'users';
+    if (n.kind === 'COMMENT_CREATED') return 'chat';
+    return 'settings';
+  }
+
+  /**
+   * Inside a group's own chat the group name is implied, and your own actions read "You".
+   * Kinds without a chat sentence fall back to the activity feed wording.
+   */
+  noteText(n: ActivityItem): string {
+    const actorId = n.actor?.id;
+    const who =
+      actorId && this.isOwned(actorId)
+        ? translate('groupNote.you')
+        : (n.actor?.displayName.split(/\s+/)[0] ?? translate('activity.someone'));
+    const member = n.summary.member?.displayName.split(/\s+/)[0] ?? translate('activity.aMember');
+    const key = `groupNote.${n.kind}`;
+    const text = translate(key, { who, member, description: n.summary.description });
+    return text === key ? describeEvent(n) : text;
+  }
+
+  /** A delete note offers Undo while the expense is still gone and nobody has restored it since. */
+  canUndo(n: ActivityItem): boolean {
+    if (n.kind !== 'EXPENSE_DELETED' || !n.subjectId || this.archived()) return false;
+    if (this.expenses().some((e) => e.id === n.subjectId)) return false;
+    return !this.notes().some(
+      (other) =>
+        other.subjectId === n.subjectId && other.seq > n.seq && other.kind === 'EXPENSE_RESTORED',
+    );
   }
 
   /** Like a chat, a group opens at its newest message; later refreshes keep the reader's place. */
@@ -497,168 +471,6 @@ export class GroupDetailComponent implements OnInit {
 
   paidByMe(e: ExpenseSummary): boolean {
     return this.isOwned(e.paidBy.id);
-  }
-
-  private clearRecovery(): void {
-    this.recoveryRequest?.unsubscribe();
-    this.recoveryOpen.set(false);
-    this.deletedExpenses.set([]);
-    this.recoveryLoading.set(false);
-    this.recoveryError.set(null);
-    this.restoreError.set(null);
-    this.recoveryNeedsReview.set(false);
-    this.restoringId.set(null);
-  }
-
-  toggleDeleted(): void {
-    if (this.recoveryOpen()) {
-      this.clearRecovery();
-    } else {
-      this.recoveryOpen.set(true);
-      this.loadDeleted();
-    }
-  }
-
-  reviewDeleted(): void {
-    if (this.writePending()) return;
-    this.recoveryNotice.set(null);
-    this.restoreError.set(null);
-    this.recoveryNeedsReview.set(false);
-    this.dashboard.refresh();
-  }
-
-  loadDeleted(preserveFeedback = false): void {
-    if (this.writePending()) return;
-    this.recoveryRequest?.unsubscribe();
-    this.recoveryLoading.set(true);
-    this.recoveryError.set(null);
-    this.recoveryRequest = this.scoped(this.expensesApi.listDeleted(this.groupId)).subscribe({
-      next: (expenses) => {
-        this.deletedExpenses.set(expenses);
-        this.recoveryLoading.set(false);
-        if (!preserveFeedback) {
-          this.restoreError.set(null);
-          this.recoveryNeedsReview.set(false);
-        }
-      },
-      error: (err) => {
-        this.recoveryLoading.set(false);
-        if (err?.status === 403 || err?.status === 404) {
-          this.deletedExpenses.set([]);
-          this.clearHistory();
-        }
-        this.recoveryError.set(err?.error?.message ?? translate('groupDetail.couldNotLoadDeleted'));
-      },
-    });
-  }
-
-  restoreExpense(expense: ExpenseResponse): void {
-    if (
-      this.writePending() ||
-      this.loading() ||
-      this.error() ||
-      this.recoveryLoading() ||
-      this.recoveryError() ||
-      this.recoveryNeedsReview()
-    )
-      return;
-    if (!Number.isSafeInteger(expense.version) || expense.version! < 0) {
-      this.restoreError.set({
-        expenseId: expense.id,
-        message: translate('groupDetail.reloadOrUpgradeThe2'),
-      });
-      this.recoveryNeedsReview.set(true);
-      return;
-    }
-    this.restoreError.set(null);
-    this.recoveryNotice.set(null);
-    this.restoringId.set(expense.id);
-    this.scoped(
-      this.expensesApi.restoreExpense(this.groupId, expense.id, expense.version!),
-    ).subscribe({
-      next: () => {
-        this.restoringId.set(null);
-        this.deletedExpenses.update((expenses) =>
-          expenses.filter((entry) => entry.expense.id !== expense.id),
-        );
-        this.recoveryNotice.set(translate('groupDetail.expenseRestoredBalancesHave'));
-        this.dashboard.refresh();
-      },
-      error: (err) => {
-        this.restoringId.set(null);
-        this.recoveryNeedsReview.set(true);
-        this.restoreError.set({
-          expenseId: expense.id,
-          message:
-            !err?.status || err.status >= 500
-              ? translate('groupDetail.couldNotConfirmRestoration')
-              : (err?.error?.message ?? translate('groupDetail.couldNotRestoreThis')),
-        });
-      },
-    });
-  }
-
-  splitLabel(type: ExpenseResponse['splitType']): string {
-    return {
-      EQUAL: translate('groupDetail.equal'),
-      UNEQUAL: translate('personalExpenses.exactAmounts'),
-      PERCENTAGE: translate('groupDetail.percentages'),
-      WEIGHTS: translate('newExpenseModal.weights'),
-      ADJUSTMENTS: translate('newExpenseModal.adjustments'),
-    }[type];
-  }
-
-  splitInput(snapshot: ExpenseResponse, value: number): string {
-    if (snapshot.splitType === 'PERCENTAGE') return `${value / 100}%`;
-    if (snapshot.splitType === 'WEIGHTS') return String(value);
-    return this.display(value, snapshot.currency);
-  }
-
-  clearHistory(): void {
-    this.historyRequest?.unsubscribe();
-    this.historyId.set(null);
-    this.history.set([]);
-    this.historyLoading.set(false);
-    this.historyError.set(null);
-  }
-
-  viewHistory(expenseId: string, refresh = false): void {
-    if (!refresh) this.clearHistory();
-    this.historyId.set(expenseId);
-    this.historyLoading.set(true);
-    this.historyRequest = this.scoped(
-      this.expensesApi.getHistory(this.groupId, expenseId),
-    ).subscribe({
-      next: (history) => {
-        this.history.set(history);
-        this.historyLoading.set(false);
-      },
-      error: (err) => {
-        this.historyLoading.set(false);
-        this.historyError.set(err?.error?.message ?? translate('groupDetail.couldNotLoadExpense'));
-      },
-    });
-  }
-
-  revisionLabel(action: ExpenseRevision['action']): string {
-    return {
-      IMPORTED: translate('groupDetail.importedBaseline'),
-      CREATED: translate('groupDetail.created'),
-      REPLACED: translate('groupDetail.replaced'),
-      DELETED: translate('groupDetail.deleted'),
-      RESTORED: translate('groupDetail.restored'),
-    }[action];
-  }
-
-  recordedDate(iso: string): string {
-    return new Date(iso).toLocaleString(intlLocale(), { dateStyle: 'medium', timeStyle: 'short' });
-  }
-
-  inputName(snapshot: ExpenseResponse, userId: string): string {
-    return (
-      snapshot.participants.find((participant) => participant.user.id === userId)?.user
-        .displayName ?? translate('groupDetail.participant')
-    );
   }
 
   /** Detail-row label: "You owe" / "Priya owes" for each participant's share. */

@@ -40,7 +40,11 @@ export class ApiService {
   private readonly baseUrl = inject(API_BASE_URL);
 
   private ledgerOptions(path: string) {
+    // Activity and notifications carry amounts in any currency, so they need the multi-currency contract too.
     return path === '/dashboard' ||
+      path === '/activity' ||
+      path.startsWith('/activity?') ||
+      path.startsWith('/notifications') ||
       path === '/friends' ||
       path.startsWith('/friends/') ||
       path === '/groups' ||

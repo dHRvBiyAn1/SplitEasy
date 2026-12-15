@@ -15,11 +15,13 @@ import { NewGroupModalComponent } from './new-group-modal.component';
 class Destination {}
 // Expense-only fixtures keep the default USD draft while profile loading is unavailable.
 function settleProfileRead(http: HttpTestingController): void {
+  settleNotificationPrefs(http);
   for (const request of http.match('/api/me'))
     if (!request.cancelled) request.flush({}, { status: 503, statusText: 'Unavailable' });
 }
 
 const actor = { id: 'owner', email: 'owner@example.test', displayName: 'Owner' };
+import { settleNotificationPrefs } from '../testing/profile-requests';
 
 describe('retry-safe rendered writes', () => {
   let http: HttpTestingController;

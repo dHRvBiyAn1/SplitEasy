@@ -1,5 +1,5 @@
 // Threads overview (docs/concepts/ui-redesign-v2/threads.html, "Overview" conversation):
-// every group's activity as one thread, with totals, Up next and people beside it.
+// the groups as cards, with totals, Up next and people beside them.
 .dash {
   min-height: 100dvh;
 }
@@ -21,8 +21,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 .th-head h1 {
@@ -56,179 +55,73 @@
   width: 14px;
   height: 14px;
 }
-.msgs {
-  flex: 1;
+.groups {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px 20px 8px;
+  gap: 12px;
+  padding: 16px 20px 24px;
 }
-.day {
-  display: flex;
-  justify-content: center;
-  margin: 10px 0 2px;
+.gcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.day span {
-  padding: 3px 10px;
+.gcard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink2);
-  font: 600 11px var(--font-ui);
-  letter-spacing: 0;
-}
-.msg {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  max-width: min(480px, 86%);
-}
-.msg.me {
-  align-self: flex-end;
-  flex-direction: row-reverse;
-}
-.msg__av {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  font-size: 11px;
-}
-.bub {
-  display: block;
-  min-width: 240px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px 18px 18px 6px;
+  border-radius: 16px;
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
   transition: border-color 0.2s;
 }
-.bub:hover {
+.gcard:hover {
   border-color: color-mix(in srgb, var(--ink) 25%, var(--line));
   text-decoration: none;
 }
-.msg.me .bub {
-  border-color: transparent;
-  border-radius: 18px 18px 6px 18px;
-  background: var(--feature);
-  color: var(--on-feature);
-  --ink2: var(--on-feature2);
-  --pos-strong: var(--pos-on-feature);
-  --neg-strong: var(--neg-on-feature);
-}
-.who {
-  display: block;
-  margin-bottom: 2px;
-  color: var(--ink2);
-  font-size: 12px;
-}
-.gtag {
-  margin-left: 6px;
-  color: var(--accent-text);
-  font-size: 11px;
-  font-weight: 600;
-}
-.msg.me .gtag {
-  color: var(--accent);
-}
-.desc {
-  display: block;
-  font-weight: 600;
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-.amt {
-  display: block;
-  margin: 2px 0 6px;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-.eff {
-  display: block;
-  color: var(--ink2);
-  font-size: 12px;
-}
-.eff app-money {
-  font-weight: 600;
-}
-.sys {
-  align-self: center;
+.gcard__body {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: var(--surface2);
+  flex-direction: column;
+  min-width: 0;
+}
+.gcard__body b {
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gcard small {
   color: var(--ink2);
-  font-size: 13px;
+  font-size: 12px;
 }
-.sys app-icon {
-  width: 15px;
-  height: 15px;
-  color: var(--accent-text);
+.gcard__last {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sys b {
-  color: var(--ink);
-  font-weight: 600;
+.gcard .group-object__balance {
+  grid-column: 1 / -1;
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
 }
 .dash__empty {
-  align-self: center;
   margin: 40px 0 12px;
   color: var(--ink2);
   text-align: center;
 }
-.dash__first {
-  align-self: center;
-}
-.composer {
-  position: sticky;
-  bottom: 0;
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 20px 16px;
-  background: linear-gradient(transparent, var(--bg) 30%);
-}
-.compose {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  height: 44px;
-  padding: 0 5px 0 16px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink2);
-  font: 400 14px var(--font-ui);
-  text-align: left;
-  cursor: text;
-  box-shadow: 0 8px 24px -18px rgb(0 0 0 / 0.5);
-  transition: border-color 0.2s;
-}
-.compose:hover {
-  border-color: color-mix(in srgb, var(--ink) 25%, var(--line));
-}
-.go {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  transition: transform 0.3s cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-.compose:hover .go {
-  transform: rotate(90deg);
-}
-.composer .dc-btn-dark {
-  height: 44px;
-  border-radius: 999px;
+.dash__new {
+  align-self: flex-start;
 }
 
 // ── side panel ──
@@ -239,10 +132,22 @@
   padding: 16px;
 }
 .box {
+  position: relative;
+  overflow: hidden;
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
+}
+// Accent top line on cards (the 10% colour).
+.gcard::before,
+.box:not(.dark)::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), transparent 75%);
+  pointer-events: none;
 }
 .box h2 {
   margin: 0 0 8px;
@@ -322,18 +227,10 @@
   padding: 0 9px;
   font-size: 12px;
 }
-.group-object__balance {
-  display: grid;
-  justify-items: end;
-}
 .box__empty {
   margin: 0;
   color: var(--ink2);
   font-size: 13px;
-}
-.dash__groups .dc-btn-outline {
-  width: 100%;
-  margin-top: 8px;
 }
 .dash__error {
   padding: 40px 20px;
@@ -348,21 +245,10 @@
     border-right: 1px solid var(--line);
   }
   .side {
-    position: sticky;
-    top: 0;
-    max-height: 100dvh;
-    overflow: auto;
-    scrollbar-width: none;
-  }
-  // The rail already lists every group.
-  .dash__groups {
-    display: none;
+    padding-top: 68px;
   }
 }
 @media (max-width: 1024px) {
-  .composer {
-    display: none;
-  }
   .side {
     order: -1;
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -374,16 +260,10 @@
   }
 }
 @media (max-width: 820px) {
-  .msgs {
+  .groups {
     padding-inline: 12px;
   }
   .th-head {
     padding: 10px 12px;
-  }
-  .msg {
-    max-width: 94%;
-  }
-  .bub {
-    min-width: 0;
   }
 }

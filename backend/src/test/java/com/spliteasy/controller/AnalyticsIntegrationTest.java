@@ -117,9 +117,7 @@ class AnalyticsIntegrationTest extends AbstractIntegrationTest {
       var seen = new java.util.HashSet<String>();
       for (var r : rows) {
         if (!r.get("currency").equals(currency) || r.get("type").equals("PAYMENT")) continue;
-        long sign = r.get("type").equals("REFUND") ? -1 : 1;
-        if (seen.add(r.get("transaction_id")))
-          total += sign * Long.parseLong(r.get("amount_minor"));
+        if (seen.add(r.get("transaction_id"))) total += Long.parseLong(r.get("amount_minor"));
         if (r.get("participant_id").equals(alice.user().id().toString())) {
           paid += Long.parseLong(r.get("paid_minor"));
           owed += Long.parseLong(r.get("owed_minor"));
@@ -132,7 +130,7 @@ class AnalyticsIntegrationTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void totalsReconcileWithCsvAfterEditRefundAndDeleteAndNeverMixCurrencies() throws Exception {
+  void totalsReconcileWithCsvAfterEditAndDeleteAndNeverMixCurrencies() throws Exception {
     var alice = user("Alice");
     var bob = user("Bob");
     var carol = user("Carol");
@@ -142,10 +140,6 @@ class AnalyticsIntegrationTest extends AbstractIntegrationTest {
     var taxi = post(bob, base, body(bob, "Taxi", 3000, "USD", "TRANSPORT", "2026-04-02"));
     post(bob, base, body(bob, "Souk", 1000, "KWD", "FOOD_DRINK", "2026-03-04"));
     var gone = post(carol, base, body(carol, "Oops", 777, "USD", "OTHER", "2026-03-05"));
-    post(
-        alice,
-        base + "/" + dinner.get("id").asText() + "/refunds",
-        Map.of("amountMinor", 900, "currency", "USD", "refundedOn", "2026-03-06"));
     var edit = body(bob, "Taxi", 3300, "USD", "TRANSPORT", "2026-04-02");
     edit.put("expectedVersion", taxi.get("version").asLong());
     mockMvc
@@ -164,7 +158,7 @@ class AnalyticsIntegrationTest extends AbstractIntegrationTest {
     for (String groupBy : List.of("category", "month", "person")) {
       var result = analytics(alice, Map.of("groupId", g, "groupBy", groupBy), 200);
       assertReconciles(alice, result, Map.of("groupId", g));
-      assertThat(sum(result, "USD", "groupTotalMinor")).isEqualTo(9000 - 900 + 3300);
+      assertThat(sum(result, "USD", "groupTotalMinor")).isEqualTo(9000 + 3300);
       assertThat(sum(result, "KWD", "groupTotalMinor")).isEqualTo(1000);
     }
     var byCategory = analytics(alice, Map.of("groupId", g, "groupBy", "category"), 200);

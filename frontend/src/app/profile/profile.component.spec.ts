@@ -73,6 +73,7 @@ describe('truthful profile preferences', () => {
       email: 'alice@example.com',
     });
     expect(TestBed.inject(AuthService).getToken()).toBe('token');
+    http.match('/api/me/notification-preferences');
     http.verify();
   });
 });
@@ -104,7 +105,10 @@ describe('server profile request ownership and errors', () => {
     auth = TestBed.inject(AuthService);
     login();
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.match('/api/me/notification-preferences');
+    http.verify();
+  });
 
   it('renders accepted server email in view and edit modes without allowing an email mutation', () => {
     const fixture = TestBed.createComponent(ProfileComponent);
@@ -112,8 +116,10 @@ describe('server profile request ownership and errors', () => {
     const fresh = { ...profile(), email: 'current@example.net' };
     http.expectOne('/api/me').flush(fresh);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dl').textContent).toContain('current@example.net');
-    expect(fixture.nativeElement.querySelector('dl').textContent).not.toContain(
+    expect(fixture.nativeElement.querySelector('.phead').textContent).toContain(
+      'current@example.net',
+    );
+    expect(fixture.nativeElement.querySelector('.phead').textContent).not.toContain(
       'alice@example.com',
     );
     fixture.nativeElement.querySelector('.pcard__edit').click();
@@ -127,7 +133,9 @@ describe('server profile request ownership and errors', () => {
     expect(save.request.body.email).toBeUndefined();
     save.flush(fresh);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('dl').textContent).toContain('current@example.net');
+    expect(fixture.nativeElement.querySelector('.phead').textContent).toContain(
+      'current@example.net',
+    );
     expect(auth.user()?.email).toBe('alice@example.com');
   });
 

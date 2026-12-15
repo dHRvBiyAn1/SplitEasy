@@ -282,7 +282,7 @@ class MultiPayerContributionIntegrationTest extends AbstractIntegrationTest {
   }
 
   @Test
-  void deleteRestoreHistoryAndRefundReconcileForMultiPayerExpenses() throws Exception {
+  void deleteRestoreAndHistoryReconcileForMultiPayerExpenses() throws Exception {
     JsonNode created = create(expense(9000, a, contributions(a, 6000, b, 3000), null));
     String url = groupUrl + "/expenses/" + created.path("id").asText();
     long version = created.path("version").asLong();
@@ -299,11 +299,6 @@ class MultiPayerContributionIntegrationTest extends AbstractIntegrationTest {
     // Every revision snapshot, including the recorded contributions, survives the round trip.
     JsonNode history = read(a, "/expenses/" + created.path("id").asText() + "/history");
     assertThat(history.get(history.size() - 1).path("after").path("contributions")).hasSize(2);
-
-    send(
-        post(url + "/refunds"),
-        "{\"amountMinor\":900,\"currency\":\"USD\",\"refundedOn\":\"2026-03-06\"}",
-        status().isCreated());
     assertReconciles();
   }
 
