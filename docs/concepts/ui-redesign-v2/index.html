@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplitEasy redesign: four layouts</title>
+<style>
+  :root{color-scheme:light dark;--bg:#F0EEE9;--card:#FAF9F6;--ink:#152120;--ink-2:#5B6866;--line:#E0DCD4}
+  @media (prefers-color-scheme:dark){:root{--bg:#0C1617;--card:#122022;--ink:#E6EEED;--ink-2:#8EA2A0;--line:#203335}}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:44px clamp(16px,4vw,48px)}
+  h1{font-size:28px;margin:0 0 6px;letter-spacing:-.02em}
+  p.lead{color:var(--ink-2);max-width:64ch;margin:0 0 30px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
+  a{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .3s cubic-bezier(.34,1.5,.64,1)}
+  a:hover{transform:translateY(-3px)}a:focus-visible{outline:2px solid #0B7A80;outline-offset:3px}
+  img{width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top left;border-bottom:1px solid var(--line)}
+  div{padding:14px 16px 18px}h2{margin:0 0 4px;font-size:18px}div p{margin:0;color:var(--ink-2);font-size:14px}
+</style>
+</head>
+<body>
+<h1>SplitEasy redesign: four layouts</h1>
+<p class="lead">Same app, same sample data, four different structures. Every one has the three researched palettes (the switcher sits in a corner and in Profile), light and dark, four languages, ⌘K search and the full add-expense and settle-up flows.</p>
+<div class="grid">
+  <a href="card.html"><img src="shots/card.png" alt="Card: a deep balance card with each person's share, Up next below"><div><h2>Card</h2><p>The one you liked: a single balance card on top, Up next below, people and activity on the side.</p></div></a>
+  <a href="threads.html"><img src="shots/threads.png" alt="Threads: groups listed like chats, expenses as message bubbles"><div><h2>Threads</h2><p>Every group is a conversation. Expenses arrive as messages from whoever paid, and you add one from the message bar.</p></div></a>
+  <a href="wallet.html"><img src="shots/wallet.png" alt="Wallet: a stack of group cards beside the chosen group's details"><div><h2>Wallet</h2><p>Every group is a card in a wallet. Pick one and it rises to the top while its details open beside it.</p></div></a>
+  <a href="pad.html"><img src="shots/pad.png" alt="Pad: one centred column with a big number and round quick actions"><div><h2>Pad</h2><p>One calm column, one big number. Adding an expense is a number pad: type it, tap who's in, save.</p></div></a>
+</div>
+</body>
+</html>

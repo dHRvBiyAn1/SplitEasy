@@ -5,8 +5,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * One attributable change to a settlement or refund. An imported baseline has a null actor — the
- * recorder of a pre-B01 payment is genuinely unknown and is never invented.
+ * One attributable change to a settlement. An imported baseline has a null actor — the recorder of
+ * a pre-B01 payment is genuinely unknown and is never invented.
  */
 public record LedgerRevision<T>(
     String action,

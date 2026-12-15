@@ -3,91 +3,100 @@
     'shell.skipToContent' | t
   }}</a>
   @if (showShell()) {
-    <header class="topbar dc-glass">
-      <a routerLink="/dashboard" class="brand" [attr.aria-label]="'shell.spliteasyOverview' | t"
-        ><span class="dc-split-mark" aria-hidden="true"></span
-        ><span>{{ 'common.spliteasy' | t }}</span></a
-      >
-      <nav class="desktop-nav" [attr.aria-label]="'shell.mainNavigation' | t">
-        <a
-          routerLink="/dashboard"
-          [attr.aria-current]="activeNav() === 'overview' ? 'page' : null"
-          >{{ 'shell.yourOverview' | t }}</a
+    <header class="topbar rail">
+      <div class="rail-h">
+        <a routerLink="/dashboard" class="brand" [attr.aria-label]="'shell.spliteasyOverview' | t"
+          ><span class="dc-split-mark" aria-hidden="true"></span
+          ><span>{{ 'common.spliteasy' | t }}</span></a
         >
         <button
           type="button"
-          (click)="groupsOpen.set(true)"
-          [attr.aria-expanded]="groupsOpen()"
-          [class.is-active]="activeNav() === 'groups'"
+          class="ib"
+          [attr.aria-label]="'shell.toggleTheme' | t"
+          (click)="toggleTheme()"
         >
-          {{ 'shell.groups' | t }}
+          <app-icon [name]="dark() ? 'sun' : 'moon'" />
         </button>
-        <a routerLink="/friends" [attr.aria-current]="activeNav() === 'friends' ? 'page' : null">{{
-          'shell.friends' | t
-        }}</a>
+        <button
+          type="button"
+          class="ib appearance-button"
+          [attr.aria-label]="'shell.appearance' | t"
+          [attr.title]="'shell.appearance' | t"
+          (click)="modal.openAppearance()"
+        >
+          <app-icon name="appearance" />
+        </button>
+      </div>
+      <nav class="desktop-nav list" [attr.aria-label]="'shell.mainNavigation' | t">
         <a
-          routerLink="/activity"
-          [attr.aria-current]="activeNav() === 'activity' ? 'page' : null"
-          >{{ 'common.activity' | t }}</a
+          class="th"
+          routerLink="/dashboard"
+          [attr.aria-current]="activeNav() === 'overview' ? 'page' : null"
+          ><span class="everyone" aria-hidden="true"><app-icon name="users" /></span
+          ><span
+            ><b>{{ 'shell.overview' | t }}</b
+            ><small>{{
+              'shell.acrossGroups' | t: { groups: groups().length, currencies: currencyCount() }
+            }}</small></span
+          ><span class="m"></span
+        ></a>
+        <a
+          class="th"
+          routerLink="/analytics"
+          [attr.aria-current]="activeNav() === 'analytics' ? 'page' : null"
+          ><span class="gic" aria-hidden="true"><app-icon name="chart" /></span
+          ><span
+            ><b>{{ 'search.analytics' | t }}</b></span
+          ></a
         >
-        <button type="button" (click)="modal.openSettle()">{{ 'common.settleUp' | t }}</button>
-      </nav>
-      <a routerLink="/search" class="bell" [attr.aria-label]="'search.title' | t"
-        ><svg
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        >
-          <circle cx="11" cy="11" r="6.5" />
-          <path d="m20 20-4.2-4.2" /></svg
-        ><span class="bell-label">{{ 'search.title' | t }}</span></a
-      >
-      <a routerLink="/analytics" class="bell" [attr.aria-label]="'search.analytics' | t"
-        ><svg
-          viewBox="0 0 24 24"
-          width="22"
-          height="22"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        >
-          <path d="M5 20V11M12 20V5M19 20v-6" /></svg
-        ><span class="bell-label">{{ 'search.analytics' | t }}</span></a
-      >
-      <a
-        routerLink="/notifications"
-        class="bell"
-        [attr.aria-label]="'shell.notificationsUnread' | t: { count: unreadCount() }"
-        ><app-icon name="bell" /><span class="bell-label">{{ 'common.notifications' | t }}</span>
-        @if (unreadCount() > 0) {
-          <span class="bell-count">{{ unreadCount() }}</span>
+        <h3>{{ 'shell.groups' | t }}</h3>
+        @for (g of groups(); track g.id) {
+          <a
+            class="th"
+            [routerLink]="['/groups', g.id]"
+            [attr.aria-current]="activeGroupId() === g.id ? 'page' : null"
+            ><span class="gic" aria-hidden="true"><app-icon [name]="typeIcon(g.type)" /></span
+            ><span
+              ><b>{{ g.name }}</b
+              ><small class="th__bal"
+                ><app-money-list [items]="groupNets(g)" [net]="true" /></small></span
+            ><span class="m"
+              ><time>{{ lastActivityDate(g.id) }}</time></span
+            ></a
+          >
         }
-      </a>
-      <button
-        type="button"
-        class="appearance-button"
-        [attr.aria-label]="'shell.appearance' | t"
-        [attr.title]="'shell.appearance' | t"
-        (click)="modal.openAppearance()"
-      >
-        <app-icon name="appearance" /><span>{{ 'shell.appearance' | t }}</span>
-      </button>
-      <a
-        routerLink="/profile"
-        class="account"
-        [attr.aria-label]="'shell.profileFor' | t: { name: user()?.displayName }"
-        ><span class="dc-avatar" [style]="avatarStyle()" aria-hidden="true">{{
-          initials(user()?.displayName)
-        }}</span
-        ><span class="account-name">{{ user()?.displayName }}</span></a
-      >
+        @if (groups().length === 0 && !overviewLoading()) {
+          <p class="rail-empty">{{ 'shell.aTripAHome' | t }}</p>
+        }
+        <button type="button" class="th th--new" (click)="modal.openGroup()">
+          <span class="gic" aria-hidden="true"><app-icon name="plus" /></span
+          ><span
+            ><b>{{ 'common.newGroup' | t }}</b></span
+          >
+        </button>
+        <h3>
+          <a
+            routerLink="/friends"
+            [attr.aria-current]="activeNav() === 'friends' ? 'page' : null"
+            >{{ 'shell.friends' | t }}</a
+          >
+        </h3>
+        @for (p of people(); track p.user.id + (p.currency ?? 'USD')) {
+          <a class="th" routerLink="/friends"
+            ><span class="dc-avatar th__av" aria-hidden="true" [style]="tint(p.user.id)">{{
+              initials(p.user.displayName)
+            }}</span
+            ><span
+              ><b>{{ p.user.displayName }}</b
+              ><small class="th__bal"
+                ><app-money
+                  [minor]="p.netMinor"
+                  [currency]="p.currency ?? 'USD'"
+                  [net]="true" /></small
+            ></span>
+          </a>
+        }
+      </nav>
     </header>
     @if (staleOverview()) {
       <div class="refresh-notice" role="status">
@@ -107,11 +116,42 @@
       <app-icon name="appearance" /><span>{{ 'shell.appearance' | t }}</span>
     </button>
   }
+  @if (showShell()) {
+    <div class="corner">
+      <a
+        routerLink="/search"
+        class="bell"
+        [attr.aria-label]="'search.title' | t"
+        [attr.aria-current]="activeNav() === 'search' ? 'page' : null"
+        ><app-icon name="search"
+      /></a>
+      <a
+        routerLink="/notifications"
+        class="bell"
+        [attr.aria-label]="'shell.notificationsUnread' | t: { count: unreadCount() }"
+        [attr.aria-current]="activeNav() === 'activity' ? 'page' : null"
+        ><app-icon name="bell" />
+        @if (unreadCount() > 0) {
+          <span class="bell-count" aria-hidden="true">{{ unreadCount() }}</span>
+        }
+      </a>
+      <a
+        routerLink="/profile"
+        class="account"
+        [attr.aria-label]="'shell.profileFor' | t: { name: user()?.displayName }"
+        [attr.aria-current]="activeNav() === 'profile' ? 'page' : null"
+        ><span class="dc-avatar" [style]="avatarStyle()" aria-hidden="true">{{
+          initials(user()?.displayName)
+        }}</span
+        ><span class="account-name">{{ user()?.displayName }}</span></a
+      >
+    </div>
+  }
   <main id="main-content" [class]="showShell() ? 'shell__main' : 'app-content'" tabindex="-1">
     <router-outlet />
   </main>
   @if (showShell()) {
-    <nav class="mobile-nav dc-glass" [attr.aria-label]="'shell.mobileAndTabletNavigation' | t">
+    <nav class="mobile-nav" [attr.aria-label]="'shell.mobileAndTabletNavigation' | t">
       <a
         routerLink="/dashboard"
         data-nav="overview"
@@ -132,14 +172,16 @@
         [attr.aria-current]="activeNav() === 'friends' ? 'page' : null"
         ><app-icon name="groups" /><span>{{ 'shell.friends' | t }}</span></a
       >
-      <button
-        type="button"
-        data-nav="expense"
-        (click)="openExpense()"
-        [attr.aria-current]="activeNav() === 'expense' ? 'page' : null"
-      >
-        <app-icon name="expense" /><span>{{ 'shell.expense' | t }}</span>
-      </button>
+      @if (onGroupPage()) {
+        <button
+          type="button"
+          data-nav="expense"
+          (click)="openExpense()"
+          [attr.aria-current]="activeNav() === 'expense' ? 'page' : null"
+        >
+          <app-icon name="expense" /><span>{{ 'shell.expense' | t }}</span>
+        </button>
+      }
       <a
         routerLink="/profile"
         data-nav="profile"
@@ -150,19 +192,15 @@
   }
 </div>
 @if (groupsOpen() && showShell()) {
-  <app-modal-shell heading="Your little worlds" [maxWidth]="600" (closed)="groupsOpen.set(false)">
+  <app-modal-shell [heading]="'shell.groups' | t" [maxWidth]="600" (closed)="groupsOpen.set(false)">
     <div class="group-tray">
       @for (g of groups(); track g.id) {
-        <a
-          class="group-link dc-glass"
-          [routerLink]="['/groups', g.id]"
-          (click)="groupsOpen.set(false)"
-          ><app-group-art [type]="g.type" /><span
+        <a class="group-link" [routerLink]="['/groups', g.id]" (click)="groupsOpen.set(false)"
+          ><span class="gic" aria-hidden="true"><app-icon [name]="typeIcon(g.type)" /></span
+          ><span
             ><strong>{{ g.name }}</strong
             ><small>{{ 'shell.membercountMembers' | t: { memberCount: g.memberCount } }}</small>
-            @for (total of groupTotals(g); track total.currency) {
-              <app-money [minor]="total.netMinor" [currency]="total.currency" [net]="true" />
-            }</span
+            <app-money-list [items]="groupNets(g)" [net]="true" /></span
           ><app-icon name="arrow"
         /></a>
       }

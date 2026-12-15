@@ -7,23 +7,31 @@ import { SessionService } from '../core/auth/session.service';
 import { translate } from '../core/i18n/i18n.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { saveBlob } from '../shared/save-blob';
+import { IconComponent } from '../shared/icon.component';
 
 /** Profile section: stream my own data as a ZIP (profile, groups, ledgers, CSV per scope). */
 @Component({
   selector: 'app-download-my-data',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, IconComponent],
   template: `
-    <section class="dc-card" aria-labelledby="backup-heading">
-      <h2 id="backup-heading">{{ 'backup.title' | t }}</h2>
-      <p class="dc-caption">{{ 'backup.description' | t }}</p>
-      <button type="button" class="dc-btn-outline" [disabled]="busy()" (click)="download()">
-        {{ busy() ? ('backup.preparing' | t) : ('backup.download' | t) }}
-      </button>
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
-    </section>
+    <div class="prow">
+      <span class="prow__ic"><app-icon name="download" /></span>
+      <span class="prow__label"
+        >{{ 'backup.title' | t
+        }}<small class="prow__sub">{{ 'backup.description' | t }}</small></span
+      >
+      <span class="prow__val">
+        <button type="button" class="rbtn" [disabled]="busy()" (click)="download()">
+          {{ busy() ? ('backup.preparing' | t) : ('backup.download' | t) }}
+        </button>
+      </span>
+    </div>
+    @if (error()) {
+      <p class="rpanel" role="alert">{{ error() }}</p>
+    }
   `,
+  styleUrl: '../profile/profile-rows.scss',
+  styles: '.prow__sub{display:block;color:var(--ink2);font-size:12px;font-weight:400}',
 })
 export class DownloadMyDataComponent {
   private readonly http = inject(HttpClient);

@@ -4,7 +4,7 @@ import { AuthService } from './auth/auth.service';
 import { SessionService } from './auth/session.service';
 import { translate } from './i18n/i18n.service';
 
-export type WriteKind = 'group' | 'expense' | 'payment' | 'refund' | 'recurring';
+export type WriteKind = 'group' | 'expense' | 'payment' | 'recurring';
 export interface PendingWrite<T> {
   owner: string;
   scope: string;

@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -36,7 +37,10 @@ describe('visible expense failures', () => {
     });
     http = TestBed.inject(HttpTestingController);
   });
-  afterEach(() => http.verify());
+  afterEach(() => {
+    flushNotes(http);
+    http.verify();
+  });
   function open(items = [expense]) {
     const fixture = TestBed.createComponent(GroupDetailComponent);
     fixture.detectChanges();
@@ -246,7 +250,6 @@ describe('visible expense failures', () => {
     const fixture = open();
     http.expectOne('/api/groups/a/expenses/e').flush(expense);
     fixture.detectChanges();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     (fixture.nativeElement.querySelector('.xdetail__del') as HTMLButtonElement).click();
     http
       .expectOne({ method: 'DELETE', url: '/api/groups/a/expenses/e?expectedVersion=0' })
@@ -339,8 +342,8 @@ describe('visible expense failures', () => {
     http.expectOne('/api/groups/a/balances').flush({ balances: [] });
     http.expectOne('/api/groups/a/expenses').flush([secondExpense]);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Dinner');
-    expect(fixture.nativeElement.textContent).toContain('Lunch');
+    expect(fixture.nativeElement.querySelector('.xlist')!.textContent).not.toContain('Dinner');
+    expect(fixture.nativeElement.querySelector('.xlist')!.textContent).toContain('Lunch');
     expect(fixture.nativeElement.querySelectorAll('.xrow')).toHaveLength(1);
     expect(fixture.nativeElement.querySelector('[role=alert]')).toBeNull();
   });

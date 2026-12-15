@@ -74,7 +74,7 @@ const MAX_LENGTH = 2000;
         }
         <button
           type="submit"
-          class="dc-btn"
+          class="dc-btn-accent post"
           [disabled]="readOnly() || busy() || !draft().trim() || loading()"
         >
           {{ 'comments.post' | t }}
@@ -96,6 +96,14 @@ const MAX_LENGTH = 2000;
     form {
       display: grid;
       gap: var(--sp-2);
+    }
+    .post {
+      justify-self: end;
+      height: 34px;
+      min-height: 34px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-size: 13px;
     }
   `,
 })

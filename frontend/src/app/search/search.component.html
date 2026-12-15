@@ -1,8 +1,8 @@
+<header class="th-head">
+  <span class="th-head__ic" aria-hidden="true"><app-icon name="search" /></span>
+  <h1 id="search-heading">{{ 'search.title' | t }}</h1>
+</header>
 <section class="search-page" aria-labelledby="search-heading">
-  <header>
-    <h1 id="search-heading">{{ 'search.title' | t }}</h1>
-  </header>
-
   <form class="filter" (submit)="$event.preventDefault(); submit()">
     <label>
       <span class="dc-field-label">{{ 'search.text' | t }}</span>
@@ -54,7 +54,7 @@
         (input)="maxAmount = $any($event.target).value"
       />
     </label>
-    <button class="dc-btn" type="submit">{{ 'search.submit' | t }}</button>
+    <button class="dc-btn-accent filter__go" type="submit">{{ 'search.submit' | t }}</button>
   </form>
   @if (!currency()) {
     <p class="dc-caption">{{ 'search.amountNeedsCurrency' | t }}</p>
@@ -70,7 +70,7 @@
       <div class="retry" role="alert">
         <p>{{ error() }}</p>
         <button
-          class="dc-btn"
+          class="dc-btn-outline"
           type="button"
           data-test="retry"
           (click)="nextCursor() ? loadMore() : load()"

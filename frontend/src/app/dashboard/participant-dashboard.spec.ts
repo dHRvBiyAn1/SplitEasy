@@ -58,7 +58,9 @@ describe('participant-aware People and activity', () => {
     });
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.textContent).toContain('You paid $1.00');
+    // The overview lists groups only; an owned alias never leaks its guest name.
+    expect(root.querySelector('.msg')).toBeNull();
+    expect(root.textContent).not.toContain('Former guest');
     expect(root.querySelectorAll('.friend-object')).toHaveLength(1);
     expect(root.querySelector('.friend-object')?.textContent).toContain('Pat');
     expect(root.textContent).not.toContain('(null)');

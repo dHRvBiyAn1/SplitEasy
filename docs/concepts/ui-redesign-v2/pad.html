@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SplitEasy, Pad preview</title>
+<meta name="description" content="SplitEasy redesign preview: one calm column and a number pad for adding expenses.">
+<meta name="theme-color" content="#F0EEE9">
+<script>(() => { let p; try { p = localStorage.getItem('se-v2-palette'); } catch {} document.documentElement.dataset.palette = ['aqua', 'plum', 'indigo'].includes(p) ? p : 'aqua'; })();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="palettes.css">
+<style>
+/* Pad: one centred column, one number at a time. Adding an expense is a number pad, the way you'd type it on a till. */
+:root{--font:'Figtree',system-ui,sans-serif;--display:var(--font)}
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--c60) 86%,transparent);backdrop-filter:blur(14px)}
+.top-in{max-width:1080px;margin:0 auto;height:58px;padding:0 20px;display:flex;align-items:center;gap:8px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.02em;text-decoration:none;margin-right:auto;min-height:40px}
+.logo i{width:24px;height:14px;background:radial-gradient(circle at 7px 7px,var(--c30) 6.6px,transparent 7px),radial-gradient(circle at 17px 7px,var(--c10) 6.6px,transparent 7px)}
+.ib{border-radius:999px;border-color:transparent;background:none}.ib:hover{background:var(--tint)}
+.lang{height:34px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:999px;border:0;background:none;font-size:13px;font-weight:600;cursor:pointer}.lang:hover{background:var(--tint)}
+.tt .moon{display:none}[data-theme=dark] .tt .moon{display:block}[data-theme=dark] .tt .sun{display:none}
+
+main{max-width:600px;margin:0 auto;padding:12px 20px 150px}
+.center{text-align:center}
+.hello{font-size:14px;color:var(--ink-2);margin:26px 0 0}
+.lbl{font-size:15px;color:var(--ink-2);margin:28px 0 4px}
+.amt{font-size:clamp(3.2rem,2.2rem + 4vw,4.8rem);font-weight:700;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.amt.owes{color:var(--owes)}
+.curs{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--tint);margin-top:16px}
+.curs button{height:28px;padding:0 12px;border-radius:999px;border:0;background:none;font-size:12px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:background .25s,color .25s}
+.curs button[aria-pressed=true]{background:var(--c30);color:var(--on30)}
+.sub{font-size:13px;color:var(--ink-2);margin:10px 0 0}
+.quick{display:flex;justify-content:center;gap:28px;margin:30px 0 8px}
+.quick button{display:grid;justify-items:center;gap:7px;border:0;background:none;padding:0;font-size:13px;font-weight:500;cursor:pointer}
+.quick .o{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--tint-ink);transition:transform .3s cubic-bezier(.34,1.5,.64,1)}
+.quick .o .i{width:22px;height:22px}
+.quick button:hover .o{transform:translateY(-3px)}
+.quick button:active .o{transform:scale(.92)}
+.quick .add .o{background:var(--c10);color:var(--on10)}
+.quick .set .o{background:var(--c30);color:var(--on30)}
+.sec{margin-top:34px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 8px}
+.sec-h h2{font-size:15px;font-weight:700}
+.sec-h a{font-size:13px;color:var(--ink-2);text-decoration:none}.sec-h a:hover{color:var(--c10-ink)}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:4px 16px}
+.list>*{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line);text-decoration:none;font-size:14px}
+.list>*:first-child{border-top:0}
+.list .av{--s:36px}
+.list small{display:block;color:var(--ink-2);font-size:12px}
+.list .num{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.list .num small{font-weight:400}
+.list .act{grid-template-columns:auto 1fr auto auto}
+.list .btn{height:30px;padding:0 11px;font-size:13px;border-radius:999px}
+a.row:hover b{color:var(--c10-ink)}
+.gic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--tint);color:var(--tint-ink)}.gic .i{width:17px;height:17px}
+.ppl{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;padding:6px 4px}
+.ppl a{display:grid;justify-items:center;align-content:start;gap:3px;min-width:64px;text-decoration:none;font-size:12px;text-align:center}
+.ppl .av{--s:52px;transition:transform .3s cubic-bezier(.34,1.5,.64,1)}.ppl a:hover .av{transform:translateY(-3px)}
+.ppl b{font-weight:700;font-size:12px}
+.ppl a[aria-current] .av{box-shadow:0 0 0 2px var(--c60),0 0 0 4px var(--c10-ink)}
+.day{font-size:12px;font-weight:700;color:var(--ink-2);padding:16px 4px 6px}
+.list>.xrow{display:block;padding:0}
+.xrow>button{width:100%;display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:12px 0;border:0;background:none;text-align:left;cursor:pointer;font-size:14px}
+.xrow .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1)}
+.xrow[data-open] .more{grid-template-rows:1fr}.xrow .more>div{overflow:hidden}
+.shares{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px 48px}
+.shares span{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px 3px 3px;border-radius:999px;background:var(--tint)}
+.shares .av{--s:20px}
+.tag{font-size:11px;font-weight:700;color:var(--c10-ink);margin-left:6px}
+.ghead .gic{width:60px;height:60px;border-radius:18px;margin:22px auto 10px}.ghead .gic .i{width:28px;height:28px}
+.ghead h1{font-size:22px;font-weight:700}
+.ghead .stack{justify-content:center;margin-top:12px}.ghead .stack .av{--s:28px}
+.segs{display:flex;justify-content:center;margin-top:26px}
+.list>.dv{grid-template-columns:60px 1fr 96px;gap:10px;font-size:13px}
+.trk{position:relative;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.trk i{position:absolute;top:0;bottom:0;border-radius:4px;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+.trk i.pos{left:50%;background:var(--owed);transform-origin:left}.trk i.neg{right:50%;background:var(--owes);transform-origin:right}
+@keyframes grow{from{transform:scaleX(0)}}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:7px}
+.seg button[aria-checked=true]{background:var(--c30);color:var(--on30);border-color:transparent}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font-size:14px;cursor:pointer}
+.sw input{appearance:none;width:36px;height:21px;border-radius:11px;background:var(--line);position:relative;margin:0;cursor:pointer;flex:none;transition:background .25s}
+.sw input::after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;transition:translate .35s cubic-bezier(.34,1.5,.64,1)}
+.sw input:checked{background:var(--c30)}[data-theme=dark] .sw input:checked{background:var(--c10-ink)}.sw input:checked::after{translate:15px 0}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:10px}
+.box h2{font-size:15px;font-weight:700}
+
+.dock{position:fixed;left:50%;bottom:18px;translate:-50% 0;z-index:30;display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:0 16px 34px -18px rgba(0,0,0,.5)}
+.dock a{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink-2);text-decoration:none;transition:background .2s,color .2s}
+.dock a:hover{color:var(--ink)}
+.dock a[aria-current]{background:var(--tint);color:var(--tint-ink)}
+.dock .add{width:52px;height:52px;margin:0 6px;border-radius:50%;border:0;background:var(--c10);color:var(--on10);display:grid;place-items:center;cursor:pointer;transition:transform .3s cubic-bezier(.34,1.5,.64,1)}
+.dock .add:hover{transform:rotate(90deg)}
+.pal{left:16px;bottom:22px}
+#toasts{bottom:96px}
+
+#dlg-pad{width:min(400px,calc(100vw - 24px))}
+.pad{padding:14px 18px 18px;display:grid;gap:12px}
+.pad-top{display:flex;align-items:center;gap:8px}
+.pad-top h2{font-size:15px;margin-right:auto}
+.pad-top select.in{width:auto;height:32px;border-radius:999px;font-size:13px}
+.out{text-align:center;padding:8px 0 2px}
+.out b{display:inline-block;font-size:52px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.05}
+.out b.bump{animation:bump .18s ease-out}
+@keyframes bump{50%{transform:scale(1.05)}}
+.out span{font-size:16px;font-weight:600;color:var(--c10-ink);margin-right:6px;vertical-align:18px}
+.out small{display:block;font-size:13px;color:var(--ink-2);min-height:18px}
+.who{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 2px}
+.who button{display:grid;justify-items:center;gap:3px;border:0;background:none;padding:0;font-size:11px;cursor:pointer;color:var(--ink-2)}
+.who .av{--s:38px;transition:opacity .2s,box-shadow .2s,transform .25s cubic-bezier(.34,1.5,.64,1)}
+.who button[aria-pressed=false] .av{opacity:.35}
+.who button[aria-pressed=true] .av{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--c10-ink)}
+.who button:active .av{transform:scale(.9)}
+.pad .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keys button{height:54px;border-radius:16px;border:0;background:var(--tint);font-size:22px;font-weight:600;cursor:pointer;transition:transform .12s,background .2s}
+.keys button:hover{background:color-mix(in srgb,var(--c30) 14%,transparent)}
+.keys button:active{transform:scale(.94)}
+.pad-foot{display:flex;gap:8px}
+.pad-foot .btn{height:46px;border-radius:999px}
+.pad-foot .primary{flex:1;justify-content:center;font-size:15px}
+.pad .err{margin:0;text-align:center}
+/* scrollbar: a hairline with a glowing dot that swells with your speed */
+.sbar{right:8px;top:80px;bottom:100px;width:6px}
+.sbar::before{content:"";position:absolute;left:2.5px;top:0;bottom:0;width:1px;background:var(--line)}
+.sbar-thumb{width:6px;height:6px;border-radius:50%;background:var(--c10-ink);box-shadow:0 0 0 4px color-mix(in srgb,var(--c10-ink) 18%,transparent);scale:calc(1 + var(--v,0))}
+[data-route=login] :is(.dock,.pal){display:none!important}
+@media (max-width:640px){.quick{gap:18px}.pal{left:10px;right:10px;bottom:84px;justify-content:space-between}.dock{bottom:12px}#toasts{bottom:150px}main{padding-bottom:190px}}
+</style>
+</head>
+<body>
+<a class="skip" href="#view" data-i18n="common.skip">Skip to content</a>
+<header class="top"><div class="top-in">
+  <a class="logo" href="#/dashboard"><i aria-hidden="true"></i>SplitEasy</a>
+  <button class="ib" data-open="dlg-cmd" data-i18n-label="nav.search"><span data-icon="search"></span></button>
+  <div class="rel">
+    <button class="lang" aria-haspopup="menu" aria-expanded="false" aria-controls="m-lang" data-i18n-label="lang.label"><span data-icon="globe"></span><span data-lang-current="code">EN</span></button>
+    <div class="menu" id="m-lang" role="menu" hidden>
+      <button role="menuitemradio" data-lang="en" lang="en">English <small>EN</small></button>
+      <button role="menuitemradio" data-lang="hi" lang="hi">हिन्दी <small>HI</small></button>
+      <button role="menuitemradio" data-lang="es" lang="es">Español <small>ES</small></button>
+      <button role="menuitemradio" data-lang="fr" lang="fr">Français <small>FR</small></button>
+    </div>
+  </div>
+  <button class="ib tt" data-theme-toggle><span class="sun" data-icon="sun"></span><span class="moon" data-icon="moon"></span></button>
+  <div class="rel">
+    <button class="ib" aria-haspopup="menu" aria-expanded="false" aria-controls="m-notif" data-i18n-label="nav.notifications"><span data-icon="bell"></span><span class="badge" id="badge"></span></button>
+    <div class="menu notif" id="m-notif" role="menu" hidden></div>
+  </div>
+</div></header>
+<main id="view" tabindex="-1"></main>
+<nav class="dock" data-i18n-label="nav.main" aria-label="Main">
+  <a href="#/dashboard" data-r="dashboard" data-i18n-label="nav.overview"><span data-icon="home"></span></a>
+  <a href="#/friends" data-r="friends" data-i18n-label="nav.friends"><span data-icon="users"></span></a>
+  <button class="add" data-pad data-i18n-label="nav.add"><span data-icon="plus"></span></button>
+  <a href="#/activity" data-r="activity" data-i18n-label="nav.activity"><span data-icon="pulse"></span></a>
+  <a href="#/profile" data-r="profile" data-i18n-label="nav.profile"><span data-icon="user"></span></a>
+</nav>
+
+<dialog id="dlg-pad" aria-labelledby="pad-h">
+  <div class="pad">
+    <div class="pad-top"><h2 id="pad-h" data-i18n="exp.new">New expense</h2><select class="in" id="pad-g" data-i18n-label="exp.group"></select><button type="button" class="x" data-close data-i18n-label="common.close"><span data-icon="x"></span></button></div>
+    <div class="out" aria-live="polite"><span id="pad-cur">EUR</span><b id="pad-out">0</b><small id="pad-each"></small></div>
+    <p class="err" id="pad-err" hidden></p>
+    <input class="in" id="pad-desc" autocomplete="off" data-i18n-ph="exp.descHint" data-i18n-label="exp.desc">
+    <div class="row2"><label class="f" style="margin:0"><span data-i18n="exp.paidBy">Paid by</span><select class="in" id="pad-by"></select></label><label class="f" style="margin:0"><span data-i18n="exp.category">Category</span><select class="in" id="pad-cat"></select></label></div>
+    <div><span style="font-size:13px;color:var(--ink-2)" data-i18n="exp.split">Split</span><div class="who" id="pad-who" role="group"></div></div>
+    <div class="keys" id="pad-keys"></div>
+    <div class="pad-foot"><button type="button" class="btn" id="pad-more" data-i18n="group.more">More options</button><button type="button" class="btn primary" id="pad-save" data-i18n="exp.save">Save expense</button></div>
+  </div>
+</dialog>
+
+<script src="shared.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script src="kit.js"></script>
+<script>
+(() => {
+  const { t, money, esc, icon } = SE, { av, signed, actText, mine } = Kit;
+  let hcur;
+  const ACT = (a) => `<div data-reveal>${av(a.actor)}<span>${esc(actText(a))}<small>${esc(SE.group(a.g).name)}, ${esc(SE.date(a.date))}</small></span><span class="num">${a.kind === 'expense' ? (a.delta ? signed(a.delta, a.cur) : `<small>${esc(t('group.notInvolved'))}</small>`) : money(a.amt, a.cur)}</span></div>`;
+
+  function home() {
+    const tot = SE.totals();
+    if (!hcur || !tot.find((x) => x.currency === hcur)) hcur = tot[0].currency;
+    const row = tot.find((x) => x.currency === hcur), n = row.owed - row.owe;
+    return `<p class="hello" data-enter>${esc(t('dash.hello', { name: SE.people.me.name.split(' ')[0] }))}</p>
+      <p class="lbl" data-enter>${esc(n >= 0 ? t('dash.owed') : t('dash.owe'))}</p>
+      <div class="amt ${n >= 0 ? 'owed' : 'owes'}" id="amt" data-enter>${money(Math.abs(n), hcur)}</div>
+      <div class="curs" role="group" aria-label="${esc(t('prof.currency'))}" data-enter>${tot.map((x) => `<button type="button" data-hcur="${x.currency}" aria-pressed="${x.currency === hcur}">${x.currency}</button>`).join('')}</div>
+      <p class="sub" data-enter>${esc([row.owed && `${t('dash.owed')} ${money(row.owed, hcur)}`, row.owe && `${t('dash.owe')} ${money(row.owe, hcur)}`].filter(Boolean).join(', '))}</p>`;
+  }
+  const quick = (gid) => `<div class="quick" data-enter><button class="add" data-pad ${gid ? `data-g="${gid}"` : ''}><span class="o">${icon('plus')}</span>${esc(t('nav.add'))}</button>
+    <button class="set" data-action="settle" ${gid ? `data-g="${gid}"` : ''}><span class="o">${icon('wallet')}</span>${esc(t('group.settle'))}</button>
+    <button data-remind-all ${gid ? `data-g="${gid}"` : ''}><span class="o">${icon('send')}</span>${esc(t('group.remind'))}</button></div>`;
+  function upNext(gid) {
+    const items = SE.groups.filter((g) => !gid || g.id === gid).flatMap((g) => SE.transfers(g.id).filter((x) => x.from === 'me' || x.to === 'me').map((x) => ({ ...x, g }))).sort((a, b) => (b.from === 'me') - (a.from === 'me') || b.amt - a.amt).slice(0, 4);
+    if (!items.length) return '';
+    return `<section class="sec"><div class="sec-h"><h2>${esc(t('dash.upNext'))}</h2></div><div class="list">${items.map((x) => { const o = x.from === 'me' ? x.to : x.from, iOwe = x.from === 'me';
+      return `<div class="act" data-reveal>${av(o)}<span><b>${esc(SE.people[o].name)}</b><small>${esc(iOwe ? t('dash.youOwe') : t('dash.youreOwed'))}, ${esc(x.g.name)}</small></span><span class="num ${iOwe ? 'owes' : 'owed'}">${money(x.amt, x.g.currency)}</span>
+        ${iOwe ? `<button class="btn dark" data-action="settle" data-g="${x.g.id}" data-from="me" data-to="${x.to}">${esc(t('group.settle'))}</button>` : `<button class="btn" data-remind="${x.from}">${esc(t('group.remind'))}</button>`}</div>`; }).join('')}</div></section>`;
+  }
+  const people = (current) => `<div class="ppl">${SE.peopleBalances().map(({ pid, by }) => `<a href="#/friends/${pid}" ${pid === current ? 'aria-current="page"' : ''}>${av(pid)}<span>${esc(SE.first(pid))}</span>${Object.entries(by).map(([c, v]) => `<b class="${v > 0 ? 'owed' : 'owes'}">${money(Math.abs(v), c)}</b>`).join('')}</a>`).join('')}</div>`;
+  const groups = () => `<div class="list">${SE.groups.map((g) => `<a class="row" href="#/group/${g.id}" data-reveal><span class="gic">${icon(g.type)}</span><span><b>${esc(g.name)}</b><small>${esc(t('type.' + g.type))}, ${esc(t('group.members', { n: g.members.length }))}</small></span><span class="num">${signed(SE.myNet(g.id), g.currency)}</span></a>`).join('')}</div>`;
+  function grouped(items) {
+    let last = '', out = '';
+    items.forEach((a) => { if (a.date !== last) { if (last) out += '</div>'; out += `<div class="day">${esc(SE.date((last = a.date), { weekday: 'long', day: 'numeric', month: 'long' }))}</div><div class="list">`; } out += ACT(a); });
+    return out + (last ? '</div>' : '');
+  }
+  function expenses(g) {
+    let last = '', out = '';
+    SE.expenses.filter((e) => e.g === g.id).sort((a, b) => (a.date < b.date ? 1 : -1)).forEach((e) => {
+      const m = mine(e);
+      if (e.date !== last) { if (last) out += '</div>'; out += `<div class="day">${esc(SE.date((last = e.date), { weekday: 'long', day: 'numeric', month: 'long' }))}</div><div class="list">`; }
+      out += `<div class="xrow" data-row data-reveal><button data-expand aria-expanded="false"><span class="gic">${icon(e.cat)}</span><span><b>${esc(e.desc)}${e.recurring ? `<span class="tag">${esc(t('group.recurringTag'))}</span>` : ''}</b><small>${esc(t('group.paid', { a: SE.first(e.by), x: money(e.amt, g.currency) }))}</small></span>
+        <span class="num">${money(e.amt, g.currency)}<small class="${m > 0 ? 'owed' : m < 0 ? 'owes' : ''}">${esc(m > 0 ? t('group.youLent', { x: money(m, g.currency) }) : m < 0 ? t('group.youBorrowed', { x: money(-m, g.currency) }) : t('group.notInvolved'))}</small></span></button>
+        <div class="more"><div><div class="shares">${Object.entries(SE.sharesOf(e)).map(([p, s]) => `<span>${av(p)}${esc(SE.first(p))} ${money(s, g.currency)}</span>`).join('')}</div></div></div></div>`;
+    });
+    return out + (last ? '</div>' : '');
+  }
+  function diverge(g) {
+    const net = SE.groupNets(g.id), max = Math.max(1, ...Object.values(net).map(Math.abs));
+    return `<div class="list">${g.members.map((p) => { const v = net[p] || 0; return `<div class="dv"><span>${esc(SE.first(p))}</span><span class="trk" aria-hidden="true">${v ? `<i class="${v > 0 ? 'pos' : 'neg'}" style="width:${(Math.abs(v) / max) * 50}%"></i>` : ''}</span><span class="num">${signed(v, g.currency)}</span></div>`; }).join('')}</div>`;
+  }
+
+  const views = {
+    dashboard() {
+      return `<div class="center" id="home">${home()}</div>${quick()}${upNext()}
+        <section class="sec"><div class="sec-h"><h2>${esc(t('dash.people'))}</h2><a href="#/friends">${esc(t('nav.friends'))}</a></div>${people()}</section>
+        <section class="sec"><div class="sec-h"><h2>${esc(t('dash.groups'))}</h2></div>${groups()}</section>
+        <section class="sec"><div class="sec-h"><h2>${esc(t('dash.activity'))}</h2><a href="#/activity">${esc(t('dash.seeAll'))}</a></div><div class="list">${SE.activity(5).map(ACT).join('')}</div></section>`;
+    },
+    group(id) {
+      const g = SE.group(id) || SE.groups[0], n = SE.myNet(g.id), pays = SE.payments.filter((p) => p.g === g.id);
+      return `<div class="center ghead"><div class="gic" data-enter>${icon(g.type)}</div><h1 data-enter>${esc(g.name)}</h1>
+          <p class="lbl" style="margin-top:14px" data-enter>${esc(n > 0 ? t('dash.owed') : n < 0 ? t('dash.owe') : t('dash.allSquare'))}</p>
+          <div class="amt ${n >= 0 ? 'owed' : 'owes'}" data-enter data-count="${Math.abs(n)}" data-cur="${g.currency}">${money(Math.abs(n), g.currency)}</div>
+          <div class="stack" data-enter>${g.members.map((p) => av(p)).join('')}</div></div>
+        ${quick(g.id)}${upNext(g.id)}
+        <div class="segs"><div class="tabs" role="tablist"><span class="blob"></span>${['expenses', 'balances', 'payments'].map((k, i) => `<button role="tab" id="tab-${k}" aria-controls="pane-${k}" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${esc(t('group.' + k))}</button>`).join('')}</div></div>
+        <div id="pane-expenses" role="tabpanel" aria-labelledby="tab-expenses">${expenses(g)}</div>
+        <div id="pane-balances" role="tabpanel" aria-labelledby="tab-balances" hidden><div style="height:14px"></div>${diverge(g)}</div>
+        <div id="pane-payments" role="tabpanel" aria-labelledby="tab-payments" hidden><div style="height:14px"></div>${pays.length ? `<div class="list">${pays.map((p) => ACT({ kind: 'payment', g: p.g, date: p.date, actor: p.from, target: p.to, amt: p.amt, cur: g.currency })).join('')}</div>` : `<p class="sub center">${esc(t('group.noPayments'))}</p>`}</div>`;
+    },
+    friends(id) {
+      const pid = id || SE.peopleBalances()[0]?.pid, by = SE.peopleBalances().find((p) => p.pid === pid)?.by || {}, [c, v] = Object.entries(by)[0] || ['EUR', 0];
+      const shared = SE.groups.filter((g) => g.members.includes(pid));
+      return `<div style="margin-top:18px">${people(pid)}</div>
+        <div class="center"><p class="lbl" data-enter>${esc(SE.people[pid].name)}, ${esc(v > 0 ? t('dash.youreOwed') : t('dash.youOwe'))}</p>
+          <div class="amt ${v >= 0 ? 'owed' : 'owes'}" data-enter data-count="${Math.abs(v)}" data-cur="${c}">${money(Math.abs(v), c)}</div>
+          ${Object.keys(by).length > 1 ? `<p class="sub">${Object.entries(by).slice(1).map(([cc, vv]) => money(vv, cc)).join(', ')}</p>` : ''}</div>
+        <div class="quick" data-enter><button class="set" data-action="settle" data-friend="${pid}"><span class="o">${icon('wallet')}</span>${esc(t('friends.settleAll'))}</button>${v > 0 ? `<button data-remind="${pid}"><span class="o">${icon('send')}</span>${esc(t('group.remind'))}</button>` : ''}</div>
+        <section class="sec"><div class="sec-h"><h2>${esc(t('friends.shared'))}</h2></div><div class="list">${shared.map((g) => { const tr = SE.transfers(g.id).find((x) => [x.from, x.to].includes(pid) && [x.from, x.to].includes('me')), vv = tr ? (tr.to === 'me' ? tr.amt : -tr.amt) : 0;
+          return `<a class="row" href="#/group/${g.id}"><span class="gic">${icon(g.type)}</span><span><b>${esc(g.name)}</b><small>${esc(t('type.' + g.type))}</small></span><span class="num">${signed(vv, g.currency)}</span></a>`; }).join('')}</div></section>`;
+    },
+    activity() { return `<section class="sec"><div class="sec-h"><h2 style="font-size:22px">${esc(t('nav.activity'))}</h2></div>${grouped(SE.activity(40))}</section>`; },
+    profile() {
+      return `<div class="center" style="margin:24px 0 20px"><div style="display:flex;justify-content:center">${av('me', 72)}</div><h1 style="font-size:22px;margin-top:10px">${esc(SE.people.me.name)}</h1><p class="sub">${esc(t('prof.since', { d: SE.date('2025-03-14', { month: 'long', year: 'numeric' }) }))}</p></div>
+        <div style="display:grid;gap:14px">
+        <section class="box"><h2>${esc(t('prof.appearance'))}</h2><div class="seg" role="radiogroup" aria-label="${esc(t('theme.label'))}">${['light', 'dark', 'system'].map((v) => `<button role="radio" data-theme-set="${v}" aria-checked="${SE.theme === v}">${icon(v === 'light' ? 'sun' : v === 'dark' ? 'moon' : 'device')}${esc(t('theme.' + v))}</button>`).join('')}</div>
+          <div class="seg" role="radiogroup" aria-label="${esc(t('pal.title'))}">${Kit.palButtons()}</div><label class="sw">${esc(t('prof.motion'))}<input type="checkbox" id="motion" ${SE.reduced() ? 'checked' : ''}></label></section>
+        <section class="box"><h2>${esc(t('prof.language'))}</h2><div class="seg" role="radiogroup" aria-label="${esc(t('lang.label'))}">${Object.entries(SE.LOCALES).map(([k, v]) => `<button role="radio" lang="${k}" data-lang="${k}" aria-checked="${SE.lang === k}">${esc(v)}</button>`).join('')}</div>
+          <label class="f" style="margin:0"><span>${esc(t('prof.currency'))}</span><select class="in">${['EUR', 'USD', 'INR', 'GBP', 'JPY', 'KWD'].map((c) => `<option>${c}</option>`).join('')}</select></label></section>
+        <section class="box"><h2>${esc(t('prof.notify'))}</h2>${['nExpenses', 'nPayments', 'nGroups'].map((k) => `<label class="sw">${esc(t('prof.' + k))}<input type="checkbox" checked></label>`).join('')}</section>
+        <section class="box"><h2>${esc(t('prof.devices'))}</h2><p style="margin:0;font-size:14px">MacBook, Chrome, ${esc(t('prof.thisDevice'))}<br>iPhone, Safari, ${esc(SE.date('2026-11-24'))}</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">${icon('download')}${esc(t('prof.export'))}</button><a class="btn" href="#/login">${icon('logout')}${esc(t('prof.signOut'))}</a></div></section></div>`;
+    },
+    login() {
+      return `<div class="center" style="padding-top:8vh"><div class="logo" style="justify-content:center;margin:0 auto 24px"><i aria-hidden="true"></i>SplitEasy</div><h1 style="font-size:24px;max-width:18ch;margin:0 auto" data-enter>${esc(t('auth.title'))}</h1></div>
+        <form id="f-login" class="box" style="margin-top:30px" data-enter>
+          <label class="f" style="margin:0"><span>${esc(t('auth.email'))}</span><input class="in" type="email" autocomplete="email" spellcheck="false" value="maya@example.com"></label>
+          <label class="f" style="margin:0"><span>${esc(t('auth.password'))}</span><input class="in" type="password" autocomplete="current-password" value="correct horse"></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary">${esc(t('auth.signIn'))}</button><a class="btn" href="#/dashboard">${esc(t('auth.create'))}</a></div></form>`;
+    },
+  };
+
+  // ---------- the number pad ----------
+  const dlg = document.getElementById('dlg-pad'), out = document.getElementById('pad-out'), err = document.getElementById('pad-err');
+  const pad = { g: SE.groups[0].id, buf: '', among: new Set() };
+  const pcur = () => SE.group(pad.g).currency;
+  document.getElementById('pad-keys').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map((k) => `<button type="button" data-key="${k}" aria-label="${k === '⌫' ? 'Delete' : k === '.' ? 'Decimal point' : k}">${k}</button>`).join('');
+  function paintPad(bump) {
+    const c = pcur(), d = SE.DIGITS[c] ?? 2, minor = SE.parseMinor(pad.buf || '0', c) || 0;
+    document.getElementById('pad-cur').textContent = c;
+    // Show exactly what was typed, grouped, so a trailing "." or "0" doesn't disappear mid-entry.
+    const [w, f] = (pad.buf || '0').split('.');
+    out.textContent = Number(w).toLocaleString('en-US') + (f !== undefined ? '.' + f : '');
+    if (bump && !SE.reduced()) { out.classList.remove('bump'); void out.offsetWidth; out.classList.add('bump'); }
+    document.getElementById('pad-each').textContent = minor && pad.among.size ? t('exp.each', { x: money(Math.floor(minor / pad.among.size), c) }) : '';
+    document.getElementById('pad-who').innerHTML = SE.group(pad.g).members.map((p) => `<button type="button" data-who="${p}" aria-pressed="${pad.among.has(p)}">${av(p)}<span>${esc(SE.first(p))}</span></button>`).join('');
+    void d;
+  }
+  function fillPad() {
+    const opts = (list, v) => list.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+    document.getElementById('pad-g').innerHTML = opts(SE.groups.map((g) => [g.id, g.name]), pad.g);
+    document.getElementById('pad-by').innerHTML = opts(SE.group(pad.g).members.map((p) => [p, p === 'me' ? t('common.you') : SE.people[p].name]), 'me');
+    document.getElementById('pad-cat').innerHTML = opts(['food', 'transport', 'home', 'utilities', 'fun', 'other'].map((c) => [c, t('cat.' + c)]), 'food');
+  }
+  function openPad(gid) {
+    const r = SE.route();
+    pad.g = gid && SE.group(gid) ? gid : r.name === 'group' && SE.group(r.id) ? r.id : pad.g;
+    pad.buf = ''; pad.among = new Set(SE.group(pad.g).members);
+    document.getElementById('pad-desc').value = ''; err.hidden = true;
+    fillPad(); paintPad(); SE.icons(dlg); SE.openDialog(dlg);
+    setTimeout(() => dlg.querySelector('[data-key="1"]').focus(), 60);
+  }
+  function key(k) {
+    const d = SE.DIGITS[pcur()] ?? 2;
+    if (k === '⌫') pad.buf = pad.buf.slice(0, -1);
+    else if (k === '.') { if (d && !pad.buf.includes('.')) pad.buf = (pad.buf || '0') + '.'; }
+    else if (!(pad.buf.includes('.') && pad.buf.split('.')[1].length >= d) && pad.buf.replace('.', '').length < 10) pad.buf = pad.buf === '0' ? k : pad.buf + k;
+    err.hidden = true; paintPad(true);
+  }
+  function save() {
+    const amt = SE.parseMinor(pad.buf || '0', pcur()) || 0, desc = document.getElementById('pad-desc').value.trim();
+    const fail = (m) => { err.textContent = m; err.hidden = false; const o = out.parentElement; o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); };
+    if (!(amt > 0)) return fail(t('exp.needAmount'));
+    if (!desc) { document.getElementById('pad-desc').focus(); return fail(t('exp.needDesc')); }
+    SE.closeDialog(dlg);
+    SE.addExpense({ g: pad.g, desc, cat: document.getElementById('pad-cat').value, amt, by: document.getElementById('pad-by').value, date: '2026-11-26', among: [...pad.among] });
+    SE.toast(t('exp.saved'));
+  }
+  dlg.addEventListener('click', (e) => {
+    const k = e.target.closest('[data-key]'); if (k) return key(k.dataset.key);
+    const w = e.target.closest('[data-who]');
+    if (w) { const p = w.dataset.who; if (pad.among.has(p)) { if (pad.among.size > 1) pad.among.delete(p); } else pad.among.add(p); paintPad(); dlg.querySelector(`[data-who="${p}"]`)?.focus(); return; }
+    if (e.target.closest('#pad-save')) return save();
+    if (e.target.closest('#pad-more')) { SE.closeDialog(dlg); setTimeout(() => SE.emit('action', 'expense'), 240); }
+  });
+  dlg.addEventListener('change', (e) => { if (e.target.id === 'pad-g') { pad.g = e.target.value; pad.among = new Set(SE.group(pad.g).members); fillPad(); paintPad(); } });
+  // A keyboard works too: digits and Backspace type the amount unless a text field has focus.
+  dlg.addEventListener('keydown', (e) => {
+    if (e.target.matches('input,select')) { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); save(); } return; }
+    if (/^[0-9.]$/.test(e.key)) { e.preventDefault(); key(e.key); } else if (e.key === 'Backspace') { e.preventDefault(); key('⌫'); }
+  });
+
+  document.addEventListener('click', (e) => {
+    const p = e.target.closest('[data-pad]'); if (p) return openPad(p.dataset.g);
+    const c = e.target.closest('[data-hcur]');
+    if (c) { hcur = c.dataset.hcur; const h = document.getElementById('home'); h.innerHTML = home(); const row = SE.totals().find((x) => x.currency === hcur); SE.countUp(document.getElementById('amt'), Math.abs(row.owed - row.owe), (v) => money(v, hcur), 700); h.querySelector(`[data-hcur="${hcur}"]`).focus(); }
+    const r = e.target.closest('[data-remind-all]');
+    if (r) { const names = [...new Set(SE.groups.filter((g) => !r.dataset.g || g.id === r.dataset.g).flatMap((g) => SE.transfers(g.id).filter((x) => x.to === 'me').map((x) => SE.first(x.from))))]; if (names.length) SE.toast(t('group.reminded', { name: names.join(', ') }), { icon: 'send' }); }
+  });
+
+  Kit.start({
+    views,
+    navFor: (r) => (r.name === 'group' ? 'dashboard' : r.name),
+    shell: (r) => { document.body.dataset.route = r.name; },
+    after: () => { const a = document.getElementById('amt'); if (a) { const row = SE.totals().find((x) => x.currency === hcur); SE.countUp(a, Math.abs(row.owed - row.owe), (v) => money(v, hcur), 1100); } },
+  });
+  SE.on('lang', () => { if (dlg.open) { fillPad(); paintPad(); } });
+})();
+</script>
+</body>
+</html>

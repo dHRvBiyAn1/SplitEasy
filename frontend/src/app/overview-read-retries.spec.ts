@@ -56,6 +56,8 @@ describe('overview read retry controls', () => {
     storeTestSession(user);
   });
   afterEach(() => {
+    // The group page's own activity read is not what these specs cover.
+    http.match((r) => r.url.startsWith('/api/activity'));
     http.verify();
     localStorage.clear();
   });

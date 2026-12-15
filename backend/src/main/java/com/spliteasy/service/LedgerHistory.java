@@ -18,8 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 class LedgerHistory {
   /** Which {@code ledger_revisions} reference column a subject uses. */
   enum Subject {
-    PAYMENT("payment_id"),
-    REFUND("refund_id");
+    PAYMENT("payment_id");
 
     private final String column;
 
@@ -55,8 +54,6 @@ class LedgerHistory {
         .update();
     if (after instanceof com.spliteasy.dto.payment.PaymentResponse p)
       activity.payment(action, actor, p);
-    else if (after instanceof com.spliteasy.dto.payment.RefundResponse r)
-      activity.refund(action, actor, r);
   }
 
   <T> List<LedgerRevision<T>> list(Subject subject, UUID subjectId, Class<T> snapshotType) {

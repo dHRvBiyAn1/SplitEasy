@@ -1,4 +1,4 @@
-<app-modal-shell [heading]="heading()" [maxWidth]="600" (closed)="close()">
+<app-modal-shell [heading]="heading()" [maxWidth]="500" (closed)="close()">
   <form
     class="mform"
     (input)="freezeCurrencyDefault()"
@@ -7,138 +7,116 @@
     (keydown)="freezeCurrencyDefault()"
     (submit)="$event.preventDefault(); save()"
   >
-    @if (groupOptions().length === 0 && !groupId()) {
+    @if (!groupId()) {
       <p class="mform__lead">{{ 'newExpenseModal.createAGroupBefore' | t }}</p>
       <button type="button" class="dc-btn-outline" (click)="createGroup()">
         {{ 'newExpenseModal.createAGroup' | t }}
       </button>
     } @else {
-      <div class="mform__field">
-        <span class="dc-field-label">{{ 'common.group' | t }}</span>
-        <div class="chips">
-          @for (g of groupOptions(); track g.id) {
+      <p class="ef-group">
+        <app-group-art [type]="groupType()" />
+        <span
+          ><small>{{ 'common.group' | t }}</small
+          ><strong>{{ groupName() }}</strong></span
+        >
+      </p>
+
+      <div class="ef-amount">
+        <div
+          class="ef-cur"
+          role="group"
+          [attr.aria-label]="'common.currency' | t"
+          [style.--i]="currencyIndex()"
+        >
+          @if (currencyIndex() >= 0) {
+            <span class="ef-cur__glide" aria-hidden="true"></span>
+          }
+          @for (code of quickCurrencies(); track code) {
             <button
               type="button"
-              class="chip"
-              [class.chip--on]="groupId() === g.id"
-              [attr.aria-pressed]="groupId() === g.id"
-              [disabled]="!!editId || saving()"
-              (click)="selectGroup(g.id)"
+              class="ef-cur__pill"
+              [attr.aria-pressed]="currency() === code"
+              (click)="selectCurrency(code)"
             >
-              {{ g.name }}
+              {{ symbolOf(code) }}
+              @if (symbolOf(code) !== code) {
+                <small>{{ code }}</small>
+              }
             </button>
           }
+          <app-dropdown
+            class="ef-cur__more"
+            triggerId="ne-currency"
+            [options]="currencyOptions()"
+            [value]="currency()"
+            [triggerLabel]="'newExpenseModal.moreCurrencies' | t"
+            [ariaLabel]="'common.currency' | t"
+            (changed)="selectCurrency($event)"
+          />
         </div>
+        <label class="ef-big" for="ne-amt">
+          <span class="sr-only">{{
+            'newExpenseModal.amountCurrency' | t: { currency: currency() }
+          }}</span>
+          <span class="ef-big__sym" aria-hidden="true">{{ symbolOf(currency()) }}</span>
+          <input
+            id="ne-amt"
+            type="text"
+            maxlength="32"
+            [attr.step]="step()"
+            [attr.aria-describedby]="amountError() ? 'ne-amount-hint' : null"
+            [attr.aria-invalid]="!!amountError()"
+            inputmode="decimal"
+            autocomplete="off"
+            [formControl]="amount"
+            (input)="tick.update((n) => n + 1)"
+            [placeholder]="zero()"
+          />
+        </label>
+        @if (amountError(); as hint) {
+          <p id="ne-amount-hint" class="ef-err" role="alert">{{ hint }}</p>
+        }
       </div>
 
-      <div class="mform__field">
-        <label class="dc-field-label" for="ne-desc">{{ 'common.description' | t }}</label>
+      <div class="ef-descrow">
+        <app-dropdown
+          [iconOnly]="true"
+          [options]="categoryOptions"
+          [value]="category()"
+          [ariaLabel]="'newExpenseModal.category' | t"
+          (changed)="category.set($any($event))"
+        />
         <input
           id="ne-desc"
-          class="dc-field"
+          class="dc-field ef-desc"
           [formControl]="description"
           [placeholder]="'newExpenseModal.whatWasItFor' | t"
+          [attr.aria-label]="'common.description' | t"
           autocomplete="off"
         />
       </div>
 
-      <div class="mform__field">
-        <label class="dc-field-label" for="ne-currency">{{ 'common.currency' | t }}</label>
-        <select
-          id="ne-currency"
-          class="dc-field"
-          [value]="currency()"
-          [disabled]="!!editId"
-          (change)="selectCurrency($any($event.target).value)"
-        >
-          @for (code of currencies; track code) {
-            <option [value]="code">{{ code }}</option>
-          }
-        </select>
-        @if (editId) {
-          <p class="mform__hint">
-            {{ 'newExpenseModal.currencyIsFixedFor' | t }}
-          </p>
-        }
-        <p class="mform__hint">
-          {{
-            'newExpenseModal.currencyUsesPrecisionDecimal'
-              | t: { currency: currency(), precision: precision() }
-          }}
-        </p>
-      </div>
-      <div class="mform__grid2">
-        <div class="mform__field">
-          <label class="dc-field-label" for="ne-amt">{{
-            'newExpenseModal.amountCurrency' | t: { currency: currency() }
-          }}</label>
-          <input
-            id="ne-amt"
-            class="dc-field"
-            type="text"
-            maxlength="32"
-            [attr.step]="step()"
-            aria-describedby="ne-amount-hint"
-            inputmode="decimal"
-            [formControl]="amount"
-            (input)="tick.update((n) => n + 1)"
-            [placeholder]="display(0)"
+      <div class="ef-extras">
+        <label class="ef-pill"
+          ><app-icon name="calendar" /><span class="sr-only">{{ 'common.date' | t }}</span
+          ><input id="ne-date" type="date" [formControl]="date"
+        /></label>
+        @if (!editId) {
+          <app-dropdown
+            triggerId="ne-repeat"
+            [options]="repeatOptions"
+            [value]="repeat()"
+            [ariaLabel]="'newExpenseModal.repeat' | t"
+            (changed)="repeat.set($any($event))"
           />
-          <p id="ne-amount-hint" class="mform__hint">
-            {{
-              'newExpenseModal.useADotFor'
-                | t: { currency: currency(), maxAmountMinor: display(maxAmountMinor) }
-            }}
-          </p>
-        </div>
-        <div class="mform__field">
-          <label class="dc-field-label" for="ne-date">{{ 'common.date' | t }}</label>
-          <input id="ne-date" class="dc-field" type="date" [formControl]="date" />
-        </div>
+        }
       </div>
 
-      @if (!editId) {
-        <div class="mform__field">
-          <label class="dc-field-label" for="ne-repeat">{{ 'newExpenseModal.repeat' | t }}</label>
-          <select id="ne-repeat" class="dc-field" (change)="repeat.set($any($event.target).value)">
-            <option value="NEVER" [selected]="repeat() === 'NEVER'">
-              {{ 'newExpenseModal.never' | t }}
-            </option>
-            <option value="DAILY" [selected]="repeat() === 'DAILY'">
-              {{ 'newExpenseModal.daily' | t }}
-            </option>
-            <option value="WEEKLY" [selected]="repeat() === 'WEEKLY'">
-              {{ 'newExpenseModal.weekly' | t }}
-            </option>
-            <option value="MONTHLY" [selected]="repeat() === 'MONTHLY'">
-              {{ 'newExpenseModal.monthly' | t }}
-            </option>
-          </select>
-        </div>
-      }
-
-      <div class="mform__field">
-        <span class="dc-field-label">{{ 'newExpenseModal.category' | t }}</span>
-        <div class="chips">
-          @for (c of categories; track c.value) {
-            <button
-              type="button"
-              class="chip"
-              [class.chip--on]="category() === c.value"
-              [attr.aria-pressed]="category() === c.value"
-              (click)="category.set(c.value)"
-            >
-              <span class="chip__ico" aria-hidden="true">{{ c.ico }}</span> {{ c.label }}
-            </button>
-          }
-        </div>
-      </div>
-
-      <div class="mform__field">
-        <span class="dc-field-label">{{
+      <div class="ef-sec">
+        <span class="ef-label">{{
           multiPayer() ? ('newExpenseModal.primaryPayer' | t) : ('newExpenseModal.paidBy' | t)
         }}</span>
-        <div class="chips">
+        <div class="chips ef-payers">
           @for (m of members(); track m.id) {
             <button
               type="button"
@@ -155,12 +133,9 @@
             </button>
           }
         </div>
-      </div>
-
-      <div class="mform__field">
         <button
           type="button"
-          class="chip"
+          class="chip ef-link"
           [class.chip--on]="multiPayer()"
           [attr.aria-pressed]="multiPayer()"
           (click)="multiPayer.set(!multiPayer())"
@@ -206,8 +181,8 @@
         }
       </div>
 
-      <div class="mform__field">
-        <span class="dc-field-label">{{ 'newExpenseModal.split' | t }}</span>
+      <div class="ef-sec">
+        <span class="ef-label">{{ 'newExpenseModal.split' | t }}</span>
         <div class="seg" role="group" [attr.aria-label]="'newExpenseModal.splitType' | t">
           <button
             type="button"
@@ -230,21 +205,57 @@
           >
             {{ 'newExpenseModal.percent' | t }}
           </button>
-          <button
-            type="button"
-            [attr.aria-pressed]="splitType() === 'WEIGHTS'"
-            (click)="splitType.set('WEIGHTS')"
-          >
-            {{ 'newExpenseModal.weights' | t }}
-          </button>
-          <button
-            type="button"
-            [attr.aria-pressed]="splitType() === 'ADJUSTMENTS'"
-            (click)="splitType.set('ADJUSTMENTS')"
-          >
-            {{ 'newExpenseModal.adjustments' | t }}
-          </button>
         </div>
+
+        <button
+          type="button"
+          class="chip ef-link"
+          data-split-rules-toggle
+          [attr.aria-expanded]="rulesOpen()"
+          (click)="toggleRules()"
+        >
+          {{ 'splitRules.toggle' | t }}
+        </button>
+        @if (rulesOpen()) {
+          <div class="split-rules">
+            @if (ruleError()) {
+              <p class="mform__error" role="alert">{{ ruleError() }}</p>
+            }
+            @if (rules(); as saved) {
+              @if (saved.length) {
+                <label class="dc-field-label" for="ne-rule">{{ 'splitRules.apply' | t }}</label>
+                <select id="ne-rule" (change)="applyRule($any($event.target).value)">
+                  <option value="">{{ 'splitRules.choose' | t }}</option>
+                  @for (r of saved; track r.id) {
+                    <option [value]="r.id">{{ r.name }}</option>
+                  }
+                </select>
+              } @else {
+                <p class="mform__hint">{{ 'splitRules.empty' | t }}</p>
+              }
+            } @else if (!ruleError()) {
+              <p role="status">{{ 'splitRules.loading' | t }}</p>
+            }
+            @if (ruleReview()) {
+              <p class="mform__error rule-review" role="alert">{{ ruleReview() }}</p>
+            }
+            @if (ruleStatus()) {
+              <p class="mform__hint" role="status">{{ ruleStatus() }}</p>
+            }
+            <label class="dc-field-label" for="ne-rule-name">{{ 'splitRules.saveAs' | t }}</label>
+            <input id="ne-rule-name" maxlength="80" [formControl]="ruleName" />
+            <button
+              type="button"
+              class="dc-btn-outline"
+              data-save-rule
+              [disabled]="!canSaveRule()"
+              (click)="saveRule()"
+            >
+              {{ 'splitRules.save' | t }}
+            </button>
+            <p class="mform__hint">{{ 'splitRules.onlyRatios' | t }}</p>
+          </div>
+        }
 
         <div class="prows">
           @for (m of members(); track m.id) {
@@ -272,47 +283,28 @@
                   class="prow__val"
                   aria-describedby="ne-split-precision"
                   [attr.aria-label]="
-                    (splitType() === 'ADJUSTMENTS'
-                      ? 'newExpenseModal.adjustmentInSigned'
-                      : splitType() === 'WEIGHTS'
-                        ? 'newExpenseModal.weightInWholeUnits'
-                        : splitType() === 'PERCENTAGE'
-                          ? 'newExpenseModal.shareInPercent'
-                          : 'newExpenseModal.exactAmountIn'
+                    (splitType() === 'PERCENTAGE'
+                      ? 'newExpenseModal.shareInPercent'
+                      : 'newExpenseModal.exactAmountIn'
                     ) | t: { name: memberLabel(m), currency: currency() }
                   "
-                  [type]="splitType() === 'WEIGHTS' ? 'number' : 'text'"
+                  type="text"
                   maxlength="32"
-                  [attr.step]="
-                    splitType() === 'WEIGHTS' ? '1' : splitType() === 'PERCENTAGE' ? '0.01' : step()
-                  "
-                  [attr.min]="
-                    splitType() === 'ADJUSTMENTS' ? null : splitType() === 'WEIGHTS' ? '1' : '0'
-                  "
+                  [attr.step]="splitType() === 'PERCENTAGE' ? '0.01' : step()"
+                  min="0"
                   inputmode="decimal"
                   [value]="values()[m.id] || ''"
                   (input)="setValue(m.id, $any($event.target).value)"
-                  [placeholder]="
-                    splitType() === 'WEIGHTS'
-                      ? 'units'
-                      : splitType() === 'PERCENTAGE'
-                        ? '%'
-                        : currency()
-                  "
+                  [placeholder]="splitType() === 'PERCENTAGE' ? '%' : currency()"
                 />
               }
             </div>
           }
         </div>
         @if (splitType() !== 'EQUAL') {
-          <p class="mform__hint" id="ne-split-precision">
+          <p class="sr-only" id="ne-split-precision">
             {{
-              (splitType() === 'ADJUSTMENTS'
-                ? 'newExpenseModal.adjustmentsHint'
-                : splitType() === 'WEIGHTS'
-                  ? 'newExpenseModal.usePositiveWholeUnits'
-                  : 'newExpenseModal.shareHint'
-              )
+              'newExpenseModal.shareHint'
                 | t
                   : { currency: currency(), places: splitType() === 'PERCENTAGE' ? 2 : precision() }
             }}
@@ -362,8 +354,8 @@
           <button type="button" class="dc-btn-outline" (click)="close()">
             {{ 'common.cancel' | t }}
           </button>
-          <button type="submit" class="dc-btn-accent" [disabled]="!canSave()">
-            {{ 'newExpenseModal.saveExpense' | t }}
+          <button type="submit" class="dc-btn-accent ef-save" [disabled]="!canSave()">
+            {{ saveLabel() }}
           </button>
         </div>
       </div>

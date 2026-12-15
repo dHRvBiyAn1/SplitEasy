@@ -1,4 +1,5 @@
 import { ModalService } from './modal.service';
+import { IconComponent } from '../shared/icon.component';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
   afterEveryRender,
@@ -17,7 +18,7 @@ let nextDialogId = 0;
 /** One named, scroll-contained, keyboard-trapped surface for every application modal. */
 @Component({
   selector: 'app-modal-shell',
-  imports: [TranslatePipe, CdkTrapFocus],
+  imports: [TranslatePipe, CdkTrapFocus, IconComponent],
   templateUrl: './modal-shell.component.html',
   styleUrl: './modal-shell.component.scss',
 })

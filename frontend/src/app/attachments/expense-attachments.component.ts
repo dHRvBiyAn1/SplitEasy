@@ -71,11 +71,11 @@ const TYPES = new Set(ACCEPT.split(','));
       @if (readOnly()) {
         <p class="dc-caption">{{ 'attachments.readOnly' | t }}</p>
       }
-      <label>
-        <span class="dc-field-label">{{ 'attachments.upload' | t }}</span>
+      <label class="dc-btn-outline attach" [class.is-disabled]="readOnly() || busy()">
+        <span>{{ 'attachments.upload' | t }}</span>
         <input
           type="file"
-          class="dc-field"
+          class="attach__input"
           [accept]="accept"
           [disabled]="readOnly() || busy()"
           (change)="pick($event)"
@@ -102,6 +102,32 @@ const TYPES = new Set(ACCEPT.split(','));
     }
     .name {
       overflow-wrap: anywhere;
+    }
+    .attach {
+      position: relative;
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      height: 34px;
+      min-height: 34px;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .attach:focus-within {
+      outline: 2px solid var(--accent-text);
+      outline-offset: 2px;
+    }
+    .attach.is-disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .attach__input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: inherit;
     }
   `,
 })

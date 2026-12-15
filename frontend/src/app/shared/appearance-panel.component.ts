@@ -1,7 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { PALETTES, ThemeService, ThemeChoice } from '../core/theme.service';
 import { MotionPreferenceService } from '../core/motion-preference.service';
-import { RibbonService } from '../core/ribbon.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
 import { translate } from '../core/i18n/i18n.service';
 @Component({
@@ -44,26 +43,7 @@ import { translate } from '../core/i18n/i18n.service';
       </div>
     </fieldset>
     <fieldset>
-      <legend>{{ 'appearancePanel.silkRibbon' | t }}</legend>
-      <p>{{ 'appearancePanel.aFineRibbonFor' | t }}</p>
-      <div class="touch-pad" #pad>
-        <svg viewBox="0 0 220 70" aria-hidden="true">
-          <path d="M25 46c24-47 37 31 68-8s39 16 63-11" />
-          <circle cx="163" cy="26" r="9" /></svg
-        ><span>{{
-          motion.reduced()
-            ? ('appearancePanel.motionIsReduced' | t)
-            : ('appearancePanel.tapOrTraceHere' | t)
-        }}</span
-        ><button
-          type="button"
-          class="dc-btn-outline"
-          [disabled]="motion.reduced()"
-          (click)="ribbon.previewTouch(pad)"
-        >
-          {{ 'appearancePanel.previewTouch' | t }}
-        </button>
-      </div>
+      <legend>{{ 'appearancePanel.reduceMotion' | t }}</legend>
       <button
         type="button"
         class="motion-choice"
@@ -85,7 +65,6 @@ import { translate } from '../core/i18n/i18n.service';
 export class AppearancePanelComponent {
   protected readonly theme = inject(ThemeService);
   protected readonly motion = inject(MotionPreferenceService);
-  protected readonly ribbon = inject(RibbonService);
   protected readonly palettes = PALETTES;
   protected readonly modes: { value: ThemeChoice; label: string }[] = [
     {

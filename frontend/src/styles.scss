@@ -9,21 +9,20 @@
 
 html {
   height: 100%;
-  scroll-behavior: smooth;
   @include mat.theme(
     (
       color: (
         primary: mat.$chartreuse-palette,
         tertiary: mat.$spring-green-palette,
       ),
-      typography: 'DM Sans',
+      typography: 'Hanken Grotesk',
       density: 0,
     )
   );
 
   // Remap Material's system colors onto the Pocket Objects tokens so any Material
   // component (in the expenses/balances/settle panels) matches the redesign.
-  --mat-sys-primary: var(--accent);
+  --mat-sys-primary: var(--accent-text);
   --mat-sys-on-primary: var(--on-accent);
   --mat-sys-surface: var(--surface);
   --mat-sys-surface-container: var(--surface2);
@@ -44,7 +43,7 @@ body {
   background-color: var(--bg);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -54,8 +53,10 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
   color: var(--ink);
 }
 
@@ -129,15 +130,14 @@ img,
 svg {
   max-width: 100%;
 }
-button {
-  min-height: 44px;
+@media (pointer: coarse) {
+  button {
+    min-height: 44px;
+  }
 }
 main {
   min-width: 0;
   outline: none;
-}
-body {
-  background: radial-gradient(ellipse at 50% 15%, var(--surface), transparent 65%), var(--bg);
 }
 @media (max-width: 640px) {
   input,
@@ -158,85 +158,17 @@ body {
 }
 
 @font-face {
-  font-family: 'Nunito Sans';
+  font-family: 'Hanken Grotesk';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400 800;
   font-display: swap;
-  src: url('/fonts/nunito-sans-700.woff2') format('woff2');
+  src: url('/fonts/hanken-grotesk-var.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: 'Nunito Sans';
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url('/fonts/nunito-sans-800.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Nunito Sans';
-  font-style: normal;
-  font-weight: 900;
-  font-display: swap;
-  src: url('/fonts/nunito-sans-900.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'DM Sans';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('/fonts/dm-sans-400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'DM Sans';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/dm-sans-500.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'DM Sans';
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url('/fonts/dm-sans-600.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'DM Sans';
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url('/fonts/dm-sans-700.woff2') format('woff2');
-}
-.silk-ribbon {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  pointer-events: none;
-  z-index: var(--z-ribbon);
-}
-.silk-ribbon[hidden] {
-  display: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  :root[data-ribbon='enabled'] body,
-  :root[data-ribbon='enabled'] :is(a, button, summary, select, label) {
-    cursor: var(--ribbon-cursor), auto;
-  }
-  :root[data-ribbon='enabled'] :is(input, textarea, [contenteditable='true']) {
-    cursor: text;
-  }
-  :root[data-ribbon='enabled'] :disabled {
-    cursor: not-allowed;
-  }
-}
-@media (forced-colors: active), (prefers-reduced-motion: reduce) {
-  .silk-ribbon {
-    display: none;
+// The top-right corner (bell + avatar) is pinned over full-width page headers on desktop; leave it room.
+// The overview and group pages keep their headers in the left column, clear of it.
+@media (min-width: 1025px) {
+  .shell__main > :not(app-dashboard, app-group-detail) :is(.th-head, .dgroups__head) {
+    padding-right: 132px;
   }
 }

@@ -462,6 +462,16 @@ export class GroupSettingsComponent implements OnInit {
       .join('');
   }
 
+  /** A member's balance in words: "You owe $16" on your own row, "Is owed $64" on others'. */
+  wordedBalance(userId: string, netMinor: number, currency: Currency | null | undefined): string {
+    const amount = this.display(Math.abs(netMinor), currency ?? undefined);
+    if (this.isMe(userId))
+      return `${translate(netMinor > 0 ? 'dashboard.youReOwed' : 'dashboard.youOwe')} ${amount}`;
+    return translate(netMinor > 0 ? 'groupSettings.isOwedAmount' : 'groupSettings.owesAmount', {
+      amount,
+    });
+  }
+
   isMe(userId: string): boolean {
     return userId === this.viewerAccountId();
   }

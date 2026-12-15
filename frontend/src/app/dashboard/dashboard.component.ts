@@ -1,5 +1,5 @@
+import { MoneyComponent, MoneyListComponent } from '../shared/money.component';
 import { GroupArtComponent } from '../shared/group-art.component';
-import { MoneyComponent, formatMoney } from '../shared/money.component';
 import { IconComponent } from '../shared/icon.component';
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -7,26 +7,21 @@ import { AuthService } from '../core/auth/auth.service';
 import { ParticipantSummary } from '../groups/participant.models';
 import { avatarTint } from '../core/avatar';
 import { ModalService } from '../modals/modal.service';
-import { ActivityItem, ExpenseCategory, dashboardTotals, groupTotals } from './dashboard.models';
+import { ActivityItem, dashboardTotals, groupNets } from './dashboard.models';
 import { DashboardService } from './dashboard.service';
 import { TranslatePipe } from '../core/i18n/translate.pipe';
-import { intlLocale, translate } from '../core/i18n/i18n.service';
-
-/** Category / payment → a glyph for the activity + expense rows. */
-const CATEGORY_GLYPH: Record<ExpenseCategory, string> = {
-  FOOD_DRINK: '☕',
-  GROCERIES: '🧺',
-  RENT_HOME: '⌂',
-  UTILITIES: '⚡',
-  TRAVEL: '✈',
-  TRANSPORT: '🚕',
-  FUN: '✦',
-  OTHER: '◆',
-};
+import { translate } from '../core/i18n/i18n.service';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [TranslatePipe, RouterLink, GroupArtComponent, MoneyComponent, IconComponent],
+  imports: [
+    TranslatePipe,
+    RouterLink,
+    MoneyComponent,
+    MoneyListComponent,
+    IconComponent,
+    GroupArtComponent,
+  ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
 })
@@ -35,13 +30,10 @@ export class DashboardComponent {
   private readonly auth = inject(AuthService);
   protected readonly modal = inject(ModalService);
 
-  protected readonly viewerInitials = computed(() =>
-    this.initials(this.auth.user()?.displayName ?? ''),
-  );
   protected readonly data = this.dashboard.data;
   protected readonly loading = this.dashboard.loading;
   protected readonly totals = dashboardTotals;
-  protected readonly groupTotals = groupTotals;
+  protected readonly nets = groupNets;
 
   protected readonly firstNameOf = computed(() =>
     this.firstName(this.auth.user()?.displayName ?? ''),
@@ -88,47 +80,16 @@ export class DashboardComponent {
     return avatarTint(id);
   }
 
-  activityGlyph(a: ActivityItem): string {
-    if (a.kind === 'PAYMENT') return '⇄';
-    return CATEGORY_GLYPH[a.category ?? 'OTHER'];
+  /** The newest line in the group's conversation, when it is in the dashboard's recent activity. */
+  lastActivity(groupId: string): string | null {
+    const a = this.data()?.activity.find((x) => x.groupId === groupId);
+    if (!a) return null;
+    return a.kind === 'PAYMENT'
+      ? `${this.firstName(a.actor.displayName)} → ${this.firstName(a.counterparty?.displayName ?? '')}`
+      : `${this.firstName(a.actor.displayName)}: ${a.description}`;
   }
 
-  /** Sub-line for an activity row: who paid what, in which group. */
   typeLabel(type: string): string {
     return translate(`groupType.${type}`);
-  }
-
-  activitySub(a: ActivityItem): string {
-    if (a.kind === 'PAYMENT') {
-      return translate('dashboard.groupnameSettlement', { groupName: a.groupName });
-    }
-    const who = this.isMe(a.actor)
-      ? translate('dashboard.you')
-      : this.firstName(a.actor.displayName);
-    return translate('dashboard.whoPaidAmountGroup', {
-      who,
-      amount: formatMoney(a.amountMinor, false, a.currency ?? 'USD'),
-      groupName: a.groupName,
-    });
-  }
-
-  activityTitle(a: ActivityItem): string {
-    if (a.kind === 'PAYMENT') {
-      const payer = this.isMe(a.actor)
-        ? translate('dashboard.you')
-        : this.firstName(a.actor.displayName);
-      const payee = this.isMe(a.counterparty)
-        ? 'you'
-        : this.firstName(a.counterparty?.displayName ?? '');
-      return translate('dashboard.payerPaidPayee', { payer, payee });
-    }
-    return a.description;
-  }
-
-  /** "JUL 2" style short date from an ISO date string. */
-  shortDate(iso: string): string {
-    return new Date(iso + 'T00:00:00')
-      .toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' })
-      .toUpperCase();
   }
 }

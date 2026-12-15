@@ -1,18 +1,4 @@
 <div class="dash">
-  <header class="dash__head">
-    <div>
-      <p>
-        {{
-          'dashboard.greetingFirstnameofEveryoneS'
-            | t: { greeting: greeting(), firstNameOf: firstNameOf() }
-        }}
-      </p>
-      <h1>{{ 'dashboard.yourCircle' | t }}<br />{{ 'dashboard.allConnected' | t }}</h1>
-    </div>
-    <button type="button" class="dc-btn-accent dash__add" (click)="modal.openExpense()">
-      {{ 'common.addExpense' | t }} <app-icon name="plus" />
-    </button>
-  </header>
   @if (loading() && !data()) {
     <div
       class="dc-loading"
@@ -20,197 +6,115 @@
       [attr.aria-label]="'dashboard.loadingDashboard' | t"
     ></div>
   } @else if (data(); as d) {
-    <div class="pocket-desk">
-      <section class="group-collection" aria-labelledby="your-groups">
-        <header class="section-heading">
-          <h2 id="your-groups">{{ 'dashboard.yourLittleWorlds' | t }}</h2>
-          <button
-            type="button"
-            class="dc-btn-outline"
-            [attr.aria-label]="'common.newGroup' | t"
-            (click)="modal.openGroup()"
-          >
-            <app-icon name="plus" />
-          </button>
-        </header>
-        @if (d.groups.length === 0) {
-          <div class="empty-object dc-glass">
-            <app-icon name="groups" />
-            <h3>{{ 'dashboard.aLittleWorldOf' | t }}</h3>
-            <p>{{ 'dashboard.aTripAHome' | t }}</p>
-            <button type="button" class="dc-btn-accent" (click)="modal.openGroup()">
-              {{ 'dashboard.createYourFirstGroup' | t }}
-            </button>
+    <div class="dash__cols">
+      <section class="dash__thread" aria-labelledby="overview-heading">
+        <header class="th-head">
+          <span class="everyone" aria-hidden="true"><app-icon name="users" /></span>
+          <div class="th-head__id">
+            <h1 id="overview-heading">{{ 'shell.overview' | t }}</h1>
+            <p>
+              {{
+                'dashboard.greetingFirstnameofEveryoneS'
+                  | t: { greeting: greeting(), firstNameOf: firstNameOf() }
+              }}
+            </p>
           </div>
-        } @else {
-          <div class="group-objects" [class.group-objects--many]="d.groups.length > 6">
+        </header>
+        <div class="groups">
+          @if (d.groups.length === 0) {
+            <p class="dash__empty">{{ 'dashboard.noActivityYetYour' | t }}</p>
+          }
+          <ul class="gcards">
             @for (g of d.groups; track g.id) {
-              <a
-                class="group-object dc-glass"
-                [routerLink]="['/groups', g.id]"
-                [attr.aria-label]="'dashboard.openGroup' | t: { name: g.name }"
-                ><app-group-art [type]="g.type" /><span class="group-object__copy"
-                  ><strong>{{ g.name }}</strong
-                  ><small>{{
-                    'dashboard.memberCountType'
-                      | t: { count: g.memberCount, type: typeLabel(g.type) }
-                  }}</small
-                  ><span class="group-object__balance">
-                    @for (total of groupTotals(g); track total.currency) {
-                      <span>{{
-                        total.netMinor > 0
-                          ? ('dashboard.youReOwed' | t)
-                          : total.netMinor < 0
-                            ? ('dashboard.youOwe' | t)
-                            : total.youAreOwedMinor || total.youOweMinor
-                              ? ('dashboard.evenOverall' | t)
-                              : ('dashboard.allSquare' | t)
-                      }}</span>
-                      <app-money
-                        [minor]="total.netMinor"
-                        [currency]="total.currency"
-                        [net]="true"
-                      />
-                    }</span></span
-                ><span class="group-object__arrow" aria-hidden="true">↗</span></a
-              >
+              <li>
+                <a class="gcard" [routerLink]="['/groups', g.id]">
+                  <app-group-art [type]="g.type" />
+                  <span class="gcard__body">
+                    <b>{{ g.name }}</b>
+                    <small>{{
+                      'dashboard.memberCountType'
+                        | t: { count: g.memberCount, type: typeLabel(g.type) }
+                    }}</small>
+                    @if (lastActivity(g.id); as last) {
+                      <small class="gcard__last">{{ last }}</small>
+                    }
+                  </span>
+                  <span class="group-object__balance"
+                    ><app-money-list [items]="nets(g)" [net]="true"
+                  /></span>
+                </a>
+              </li>
             }
-          </div>
-        }
-        <p class="collection-note">
-          {{ 'dashboard.everyGroupHasIts' | t }}<br />{{ 'dashboard.nothingGetsLostIn' | t }}
-        </p>
-      </section>
-      <section class="balance-object" [attr.aria-label]="'dashboard.yourOverallBalance' | t">
-        <div class="balance-sculpture" aria-hidden="true">
-          <span class="sculpture-avatar">{{ viewerInitials() }}</span
-          ><span class="sculpture-split"><i></i><i></i></span>
-          @if (d.people[0]; as person) {
-            <span class="sculpture-avatar sculpture-avatar--friend">{{
-              initials(person.user.displayName)
-            }}</span>
-          }
-        </div>
-        <div class="balance-core">
-          <span>{{ 'dashboard.yourBalancesByCurrency' | t }}</span>
-          @for (total of totals(d); track total.currency) {
-            <app-money [minor]="total.totalNetMinor" [currency]="total.currency" [net]="true" />
-            <p>
-              {{
-                total.totalNetMinor > 0
-                  ? ('dashboard.youReOwedOverall' | t)
-                  : total.totalNetMinor < 0
-                    ? ('dashboard.youOweOverall' | t)
-                    : total.owedMinor || total.oweMinor
-                      ? ('dashboard.evenOverallOpenBalances' | t)
-                      : ('dashboard.allSquareAClear' | t)
-              }}
-            </p>
-          }
-          <button type="button" class="balance-settle" (click)="modal.openSettle()">
-            {{ 'dashboard.letSSettleUp' | t }} <app-icon name="arrow" />
+          </ul>
+          <button type="button" class="dc-btn-outline dash__new" (click)="modal.openGroup()">
+            <app-icon name="plus" />{{ 'common.newGroup' | t }}
           </button>
         </div>
-        <div class="balance-pockets">
+      </section>
+
+      <aside class="side">
+        <section
+          class="box dark balance-core"
+          [attr.aria-label]="'dashboard.yourOverallBalance' | t"
+        >
+          <h2>{{ 'dashboard.yourBalancesByCurrency' | t }}</h2>
           @for (total of totals(d); track total.currency) {
-            <div class="balance-pocket balance-pocket--owed">
-              <span>{{ 'dashboard.youReOwed' | t }}</span
-              ><app-money [minor]="total.owedMinor" [currency]="total.currency" /><small>{{
-                'dashboard.fromPeople' | t: { count: total.owedPeopleCount }
-              }}</small>
-            </div>
-            <div class="balance-pocket balance-pocket--owes">
-              <span>{{ 'dashboard.youOwe' | t }}</span
-              ><app-money [minor]="total.oweMinor" [currency]="total.currency" /><small>{{
-                'dashboard.toPeople' | t: { count: total.owePeopleCount }
-              }}</small>
+            <div class="tot">
+              <small>{{ total.currency }}</small>
+              <b
+                ><app-money [minor]="total.totalNetMinor" [currency]="total.currency" [net]="true"
+              /></b>
             </div>
           }
-        </div>
-        <p class="collection-note">
-          {{ 'dashboard.acrossGroups' | t: { count: d.groupCount } }}
-        </p>
-      </section>
-      <aside class="friends" aria-labelledby="people-heading">
-        <header class="section-heading">
-          <div>
-            <h2 id="people-heading">{{ 'common.goodCompany' | t }}</h2>
-            <p>{{ 'dashboard.smallTabsClearHeads' | t }}</p>
-            <a routerLink="/friends">{{ 'dashboard.viewSavedFriends' | t }}</a>
-          </div>
-        </header>
-        @if (d.people.length === 0) {
-          <div class="friend-object dc-glass">
-            <h3>{{ 'dashboard.nothingBetweenYou' | t }}</h3>
-            <p>{{ 'dashboard.noOpenBalancesWith' | t }}</p>
-          </div>
+        </section>
+
+        @if (d.settlements.length) {
+          <section class="box">
+            <h2>{{ 'dashboard.upNext' | t }}</h2>
+            <ul class="rows">
+              @for (s of d.settlements.slice(0, 5); track s.groupId + s.counterparty.id) {
+                <li>
+                  <span class="dc-avatar" aria-hidden="true" [style]="tint(s.counterparty.id)">{{
+                    initials(s.counterparty.displayName)
+                  }}</span
+                  ><span
+                    >{{ firstName(s.counterparty.displayName)
+                    }}<small>{{ s.groupName }}</small></span
+                  ><app-money [minor]="s.netMinor" [currency]="s.currency ?? 'USD'" [net]="true" />
+                  @if (s.netMinor < 0) {
+                    <button type="button" class="dc-btn-dark" (click)="modal.openSettle(s)">
+                      {{ 'common.settleUp' | t }}
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
         }
-        @for (p of d.people; track p.user.id + (p.currency ?? 'USD')) {
-          <div class="friend-object dc-glass">
-            <span class="dc-avatar" aria-hidden="true" [style]="tint(p.user.id)">{{
-              initials(p.user.displayName)
-            }}</span>
-            <h3>{{ p.user.displayName }}</h3>
-            <p>
-              {{
-                p.netMinor > 0
-                  ? ('dashboard.owesYou' | t)
-                  : p.netMinor < 0
-                    ? ('dashboard.youOwe' | t)
-                    : ('dashboard.allSquare' | t)
-              }}
-            </p>
-            <app-money [minor]="p.netMinor" [currency]="p.currency ?? 'USD'" [net]="true" /><button
-              type="button"
-              class="dc-btn-link"
-              (click)="modal.openSettle()"
-            >
-              {{ 'dashboard.viewBalances' | t }}
-            </button>
-          </div>
-        }
+
+        <section class="box friends" aria-labelledby="people-heading">
+          <h2 id="people-heading">
+            <a routerLink="/friends">{{ 'shell.friends' | t }}</a>
+          </h2>
+          @if (d.people.length === 0) {
+            <p class="box__empty">{{ 'dashboard.noOpenBalancesWith' | t }}</p>
+          }
+          <ul class="rows">
+            @for (p of d.people; track p.user.id + (p.currency ?? 'USD')) {
+              <li class="friend-object">
+                <span class="dc-avatar" aria-hidden="true" [style]="tint(p.user.id)">{{
+                  initials(p.user.displayName)
+                }}</span
+                ><span>{{ p.user.displayName }}</span
+                ><app-money [minor]="p.netMinor" [currency]="p.currency ?? 'USD'" [net]="true" />
+              </li>
+            }
+          </ul>
+        </section>
       </aside>
     </div>
-    <section class="activity-tray" aria-labelledby="activity-heading">
-      <header>
-        <h2 id="activity-heading">
-          {{ 'dashboard.littleThings' | t }}<br />{{ 'dashboard.sharedLately' | t }}
-        </h2>
-        <p>{{ 'dashboard.recentActivityFromYour' | t }}</p>
-      </header>
-      @if (d.activity.length === 0) {
-        <p class="activity-empty">
-          {{ 'dashboard.noActivityYetYour' | t }}
-        </p>
-      } @else {
-        <ul class="feed">
-          @for (a of d.activity; track a.id) {
-            <li class="feed__row">
-              <span class="feed__ico" aria-hidden="true">{{ activityGlyph(a) }}</span
-              ><span class="feed__text"
-                ><a [routerLink]="['/groups', a.groupId]" class="feed__title">{{
-                  activityTitle(a)
-                }}</a
-                ><span class="feed__sub">{{ activitySub(a) }}</span></span
-              ><span class="feed__right">
-                @if (a.kind === 'PAYMENT' || a.viewerDeltaMinor === 0) {
-                  <app-money [minor]="a.amountMinor" [currency]="a.currency ?? 'USD'" />
-                } @else {
-                  <app-money
-                    [minor]="a.viewerDeltaMinor"
-                    [currency]="a.currency ?? 'USD'"
-                    [net]="true"
-                  />
-                }
-                <span class="feed__date">{{ shortDate(a.date) }}</span></span
-              >
-            </li>
-          }
-        </ul>
-      }
-    </section>
   } @else {
-    <div class="empty-object" role="alert">
+    <div class="dash__error empty-object" role="alert">
       <h2>{{ 'dashboard.aLittlePause' | t }}</h2>
       <p>{{ 'dashboard.weCouldnTLoad' | t }}</p>
       <button type="button" class="dc-btn-outline" (click)="retry()">

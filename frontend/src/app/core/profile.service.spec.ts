@@ -28,6 +28,7 @@ const alicePrefs = {
   avatarColor: AVATAR_COLORS[2],
   joinedAt: '2025-01-01T00:00:00.000Z',
 };
+import { settleNotificationPrefs } from '../testing/profile-requests';
 
 describe('account-owned profile preferences', () => {
   let auth: AuthService;
@@ -100,7 +101,10 @@ describe('account-owned profile preferences', () => {
     server = {};
     boot();
   });
-  afterEach(() => requests.verify());
+  afterEach(() => {
+    settleNotificationPrefs(requests);
+    requests.verify();
+  });
 
   it('isolates A to B to A synchronously and preserves each account across a real injector reload', () => {
     login(alice);
@@ -119,6 +123,7 @@ describe('account-owned profile preferences', () => {
     const bobPrefs = profile.prefs();
     login(alice);
     expect(profile.prefs()).toMatchObject({ ...alicePrefs, joinedAt: '2020-01-01T00:00:00Z' });
+    settleNotificationPrefs(requests);
     requests.verify();
     TestBed.resetTestingModule();
     boot(alice);
@@ -164,11 +169,12 @@ describe('account-owned profile preferences', () => {
   });
 
   it('discards ownerless legacy fields without changing device appearance', () => {
+    settleNotificationPrefs(requests);
     requests.verify();
     TestBed.resetTestingModule();
     localStorage.setItem('spliteasy.profile', JSON.stringify(alicePrefs));
     localStorage.setItem('spliteasy.theme', 'dark');
-    localStorage.setItem('spliteasy.palette', 'peach');
+    localStorage.setItem('spliteasy.palette', 'indigo');
     boot();
     login(bob);
     expect(profile.prefs()).toMatchObject({
@@ -178,7 +184,7 @@ describe('account-owned profile preferences', () => {
     });
     expect(localStorage.getItem('spliteasy.profile')).toBeNull();
     expect(TestBed.inject(ThemeService).choice()).toBe('dark');
-    expect(TestBed.inject(ThemeService).palette()).toBe('peach');
+    expect(TestBed.inject(ThemeService).palette()).toBe('indigo');
     login(alice);
     expect(profile.prefs().phone).toBe('');
   });

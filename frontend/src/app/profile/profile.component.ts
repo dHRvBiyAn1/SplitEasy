@@ -4,7 +4,9 @@ import { CloseAccountComponent } from './close-account.component';
 import { DeviceSessionsComponent } from './device-sessions.component';
 import { CURRENCIES } from '../shared/currency';
 import { AccountSecurityComponent } from './account-security.component';
-import { AppearancePanelComponent } from '../shared/appearance-panel.component';
+import { IconComponent } from '../shared/icon.component';
+import { PALETTES, ThemeService, ThemeChoice } from '../core/theme.service';
+import { MotionPreferenceService } from '../core/motion-preference.service';
 import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -26,14 +28,14 @@ import {
     DownloadMyDataComponent,
     TranslatePipe,
     ReactiveFormsModule,
-    AppearancePanelComponent,
+    IconComponent,
     AccountSecurityComponent,
     DeviceSessionsComponent,
     CloseAccountComponent,
     NotificationPreferencesComponent,
   ],
   templateUrl: './profile.component.html',
-  styleUrl: './profile.component.scss',
+  styleUrls: ['./profile-rows.scss', './profile.component.scss'],
 })
 export class ProfileComponent {
   private readonly session = inject(SessionService);
@@ -41,6 +43,33 @@ export class ProfileComponent {
   private readonly profile = inject(ProfileService);
   private readonly router = inject(Router);
   private readonly i18n = inject(I18nService);
+  protected readonly theme = inject(ThemeService);
+  protected readonly motion = inject(MotionPreferenceService);
+  /** A getter, like `locales`: read lazily so module evaluation order cannot leave it undefined. */
+  protected get palettes() {
+    return PALETTES;
+  }
+  protected readonly panel = signal<'' | 'colors' | 'currency'>('');
+  protected readonly modes: { value: ThemeChoice; label: string }[] = [
+    {
+      value: 'system',
+      get label() {
+        return translate('appearancePanel.system');
+      },
+    },
+    {
+      value: 'light',
+      get label() {
+        return translate('appearancePanel.light');
+      },
+    },
+    {
+      value: 'dark',
+      get label() {
+        return translate('appearancePanel.dark');
+      },
+    },
+  ];
   protected readonly locale = this.i18n.locale;
   /** A getter, not a field: read lazily so module evaluation order cannot leave it undefined. */
   protected get locales() {
@@ -118,6 +147,22 @@ export class ProfileComponent {
   setLanguage(code: string): void {
     this.i18n.setLocale(code);
     this.profile.update({ locale: this.i18n.locale() });
+  }
+
+  protected modeIndex(): number {
+    return Math.max(
+      0,
+      this.modes.findIndex((m) => m.value === this.theme.choice()),
+    );
+  }
+
+  protected paletteLabel(): string {
+    return this.palettes.find((p) => p.value === this.theme.palette())?.label ?? '';
+  }
+
+  protected setCurrency(c: Currency): void {
+    if (this.saving() || !this.loaded() || c === this.prefs().currency) return;
+    this.profile.update({ preferredCurrency: c });
   }
 
   currencyLabel(c: Currency): string {

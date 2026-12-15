@@ -11,6 +11,7 @@ import { HistoryItem, HistoryType } from '../history/history.models';
 import { amountToMinor, CURRENCIES, type Currency } from '../shared/currency';
 import { MoneyComponent } from '../shared/money.component';
 import { SearchFilter, SearchService } from './search.service';
+import { IconComponent } from '../shared/icon.component';
 
 const TYPE_LABEL: Record<HistoryType, string> = {
   get EXPENSE() {
@@ -19,15 +20,12 @@ const TYPE_LABEL: Record<HistoryType, string> = {
   get PAYMENT() {
     return translate('history.settlement');
   },
-  get REFUND() {
-    return translate('history.refund');
-  },
 };
 
-/** Search my accessible expenses, payments and refunds: literal text, dates, per-currency amounts. */
+/** Search my accessible expenses and payments: literal text, dates, per-currency amounts. */
 @Component({
   selector: 'app-search',
-  imports: [TranslatePipe, RouterLink, MoneyComponent],
+  imports: [TranslatePipe, RouterLink, MoneyComponent, IconComponent],
   templateUrl: './search.component.html',
   styleUrl: './search.component.scss',
 })

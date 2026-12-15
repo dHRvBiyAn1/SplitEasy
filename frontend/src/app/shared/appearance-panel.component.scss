@@ -38,23 +38,23 @@ p {
 }
 .theme-option[aria-pressed='true'] {
   background: var(--surface2);
-  border: 2px solid var(--accent);
+  border: 2px solid var(--accent-text);
   padding: calc(var(--sp-3) - 1px);
 }
-.theme-option--seafoam {
-  --swatch-1: var(--palette-seafoam-soft);
-  --swatch-2: var(--palette-seafoam);
-  --swatch-3: var(--palette-seafoam-warm);
+.theme-option--plum {
+  --swatch-1: var(--palette-plum-soft);
+  --swatch-2: var(--palette-plum);
+  --swatch-3: var(--palette-plum-warm);
 }
-.theme-option--lilac {
-  --swatch-1: var(--palette-lilac-soft);
-  --swatch-2: var(--palette-lilac);
-  --swatch-3: var(--palette-lilac-warm);
+.theme-option--aqua {
+  --swatch-1: var(--palette-aqua-soft);
+  --swatch-2: var(--palette-aqua);
+  --swatch-3: var(--palette-aqua-warm);
 }
-.theme-option--peach {
-  --swatch-1: var(--palette-peach-soft);
-  --swatch-2: var(--palette-peach);
-  --swatch-3: var(--palette-peach-warm);
+.theme-option--indigo {
+  --swatch-1: var(--palette-indigo-soft);
+  --swatch-2: var(--palette-indigo);
+  --swatch-3: var(--palette-indigo-warm);
 }
 .theme-swatches {
   display: flex;
@@ -75,46 +75,8 @@ i:nth-child(3) {
 }
 .theme-check {
   margin-left: auto;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 700;
-}
-.touch-pad {
-  position: relative;
-  min-height: 145px;
-  display: flex;
-  gap: var(--sp-3);
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: var(--sp-4);
-  border: 1px solid var(--line);
-  background: var(--surface2);
-  border-radius: var(--radius);
-}
-.touch-pad svg {
-  position: absolute;
-  top: var(--sp-2);
-  left: calc(50% - 100px);
-  width: 200px;
-  height: 65px;
-  stroke: var(--accent);
-  stroke-width: 3;
-  fill: none;
-  stroke-linecap: round;
-  opacity: 0.5;
-  pointer-events: none;
-}
-.touch-pad circle {
-  fill: var(--warm);
-  stroke-width: 1.5;
-}
-.touch-pad > span {
-  font-size: 11px;
-  color: var(--ink2);
-  padding-bottom: var(--sp-3);
-}
-.touch-pad button {
-  font-size: 12px;
-  padding-inline: var(--sp-3);
 }
 .motion-choice {
   display: flex;

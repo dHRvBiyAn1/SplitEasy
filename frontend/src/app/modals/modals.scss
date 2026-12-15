@@ -28,6 +28,24 @@
   gap: 12px;
 }
 
+.mform__group {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.mform__group strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+// Amount and its currency stay side by side, even on narrow screens.
+.mform__grid2.mform__amountrow {
+  grid-template-columns: 2fr 1fr;
+  align-items: end;
+}
+
 .mform__error {
   margin: 0;
   font-size: 13px;
@@ -67,9 +85,10 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 12px;
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink2);
   font-family: var(--font-ui);
@@ -87,9 +106,9 @@
   }
 
   &--on {
-    color: var(--accent-text);
-    border-color: var(--accent);
-    background: var(--accent-soft);
+    color: var(--ink);
+    border-color: color-mix(in srgb, var(--accent-text) 55%, transparent);
+    background: color-mix(in srgb, var(--accent-text) 8%, transparent);
   }
 
   &--tag {
@@ -98,8 +117,9 @@
   }
 }
 
+// The Threads design uses words, not emoji, for categories.
 .chip__ico {
-  font-size: 13px;
+  display: none;
 }
 
 .chip__av {
@@ -122,30 +142,34 @@
 }
 
 // ── Split segmented control + participant rows (New expense) ─────────────────
+// Segmented split-type tabs from the kit: a soft track, the chosen tab lifts onto a surface.
 .seg {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  background: var(--surface2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--radius-sm) + 3px);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 
   button {
-    flex: 1 1 72px;
-    padding: 8px 0;
-    border: none;
+    flex: 1 1 64px;
+    height: 30px;
+    min-height: 30px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: var(--radius-sm);
     background: none;
     color: var(--ink2);
-    font-family: var(--font-ui);
-    font-weight: 600;
-    font-size: 13px;
+    font: 500 13px var(--font-ui);
     cursor: pointer;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
 
     &[aria-pressed='true'] {
       background: var(--surface);
       color: var(--ink);
-      box-shadow: var(--shadow);
+      box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
     }
   }
 }
@@ -186,7 +210,7 @@
 
   &:checked {
     background: var(--accent);
-    border-color: var(--accent);
+    border-color: var(--accent-text);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='%2312160a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: center;
@@ -206,7 +230,7 @@
 
   &:focus {
     outline: none;
-    border-color: var(--accent);
+    border-color: var(--accent-text);
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
 }
@@ -315,7 +339,7 @@
   transition: border-color 0.14s ease;
 
   &:focus-within {
-    border-color: var(--accent);
+    border-color: var(--accent-text);
   }
 }
 
@@ -362,7 +386,7 @@
   background: var(--surface2);
 
   &--on {
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
+    border-color: color-mix(in oklab, var(--accent-text) 45%, var(--line));
     background: var(--accent-soft);
   }
 }
@@ -450,12 +474,10 @@
   min-width: 44px;
   min-height: 44px;
 }
-.seg {
-  border-radius: var(--radius);
-}
-.seg button {
-  border-radius: var(--radius-sm);
-  min-height: 44px;
+@media (pointer: coarse) {
+  .seg button {
+    min-height: 44px;
+  }
 }
 .mform__actions,
 .mform__foot-actions {
@@ -512,7 +534,7 @@
   box-shadow: inset 0 1px var(--shine);
 }
 @media (max-width: 580px) {
-  .mform__grid2 {
+  .mform__grid2:not(.mform__amountrow) {
     grid-template-columns: 1fr;
   }
   .mform__foot {
@@ -548,7 +570,7 @@
 }
 .prow__check {
   appearance: auto;
-  accent-color: var(--accent);
+  accent-color: var(--accent-text);
 }
 .prow__check:checked {
   background-image: none;
@@ -560,4 +582,50 @@
   height: 44px;
   flex: none;
   cursor: pointer;
+}
+
+// Threads expense form: the amount comes first and big, underlined like the sample's .amount field.
+.amount {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  transition: border-color 0.2s;
+}
+.amount:focus-within {
+  border-color: var(--accent-text);
+}
+.amount__cur {
+  color: var(--ink2);
+  font: 500 13px var(--font-ui);
+}
+.amount__in {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 30px var(--font-ui);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.amount__in:focus {
+  outline: none;
+}
+.mform__hint {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 12px;
+}
+.mform .dc-field-label {
+  font: 500 13px var(--font-ui);
+  color: var(--ink2);
+}
+@media (max-width: 700px) {
+  .mform__grid2:not(.mform__amountrow) {
+    grid-template-columns: 1fr;
+  }
 }

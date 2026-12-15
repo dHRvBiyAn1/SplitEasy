@@ -1,3 +1,4 @@
+import { flushNotes } from '../testing/group-notes';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -74,6 +75,7 @@ describe('multi-payer receipt rendering', () => {
     expect(paid[0]).toContain('Ann paid');
     expect(paid[0]).toContain('$6.00');
     expect(paid[2]).toContain('You paid');
+    flushNotes(http);
     http.verify();
     TestBed.resetTestingModule();
   });
