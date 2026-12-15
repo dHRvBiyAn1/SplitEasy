@@ -234,6 +234,28 @@
                                     <app-icon name="trash" />{{ 'groupDetail.deleteExpense' | t }}
                                   </button>
                                 </div>
+                                <button
+                                  type="button"
+                                  class="dc-btn-outline xdetail__notes"
+                                  [attr.aria-expanded]="notesFor() === d.id"
+                                  (click)="notesFor.set(notesFor() === d.id ? null : d.id)"
+                                >
+                                  <app-icon name="chat" />{{
+                                    'personalExpenses.commentsAndFiles' | t
+                                  }}
+                                </button>
+                                @if (notesFor() === d.id) {
+                                  <div class="xdetail__thread">
+                                    <app-expense-comments
+                                      [base]="'/groups/' + groupId + '/expenses/' + d.id"
+                                      [readOnly]="archived()"
+                                    />
+                                    <app-expense-attachments
+                                      [base]="'/groups/' + groupId + '/expenses/' + d.id"
+                                      [readOnly]="archived()"
+                                    />
+                                  </div>
+                                }
                               }
                             </div>
                           }

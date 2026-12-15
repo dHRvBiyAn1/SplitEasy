@@ -60,6 +60,18 @@ describe('App', () => {
     expect(compiled.querySelector('.topbar')).toBeNull();
   });
 
+  it('offers Search (top-right corner) and Analytics (rail) entries', () => {
+    signIn();
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const hrefs = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.topbar a, .corner a'),
+    ).map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('/search');
+    expect(hrefs).toContain('/analytics');
+    httpTesting.match(() => true); // shell reads are not under test here
+  });
+
   it('shows navigation and loads the dashboard when authenticated', () => {
     signIn();
     const fixture = TestBed.createComponent(App);

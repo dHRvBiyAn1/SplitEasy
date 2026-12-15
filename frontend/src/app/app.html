@@ -40,6 +40,15 @@
             }}</small></span
           ><span class="m"></span
         ></a>
+        <a
+          class="th"
+          routerLink="/analytics"
+          [attr.aria-current]="activeNav() === 'analytics' ? 'page' : null"
+          ><span class="gic" aria-hidden="true"><app-icon name="chart" /></span
+          ><span
+            ><b>{{ 'search.analytics' | t }}</b></span
+          ></a
+        >
         <h3>{{ 'shell.groups' | t }}</h3>
         @for (g of groups(); track g.id) {
           <a
@@ -109,6 +118,13 @@
   }
   @if (showShell()) {
     <div class="corner">
+      <a
+        routerLink="/search"
+        class="bell"
+        [attr.aria-label]="'search.title' | t"
+        [attr.aria-current]="activeNav() === 'search' ? 'page' : null"
+        ><app-icon name="search"
+      /></a>
       <a
         routerLink="/notifications"
         class="bell"

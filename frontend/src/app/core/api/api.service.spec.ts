@@ -22,20 +22,24 @@ describe('API request boundary', () => {
 });
 
 describe('multi-currency contract headers', () => {
-  it.each(['/activity?groupId=g', '/activity', '/notifications', '/notifications/unread-count'])(
-    'sends the ledger version on %s so non-USD groups are not refused',
-    (path) => {
-      TestBed.configureTestingModule({
-        providers: [
-          provideHttpClient(),
-          provideHttpClientTesting(),
-          { provide: API_BASE_URL, useValue: '/api' },
-        ],
-      });
-      TestBed.inject(ApiService).get(path).subscribe();
-      const request = TestBed.inject(HttpTestingController).expectOne('/api' + path);
-      expect(request.request.headers.get('X-Ledger-Version')).toBe('2');
-      request.flush({});
-    },
-  );
+  it.each([
+    '/activity?groupId=g',
+    '/activity',
+    '/notifications',
+    '/notifications/unread-count',
+    '/search?text=rent',
+    '/analytics?groupBy=CATEGORY',
+  ])('sends the ledger version on %s so non-USD groups are not refused', (path) => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: '/api' },
+      ],
+    });
+    TestBed.inject(ApiService).get(path).subscribe();
+    const request = TestBed.inject(HttpTestingController).expectOne('/api' + path);
+    expect(request.request.headers.get('X-Ledger-Version')).toBe('2');
+    request.flush({});
+  });
 });

@@ -90,6 +90,8 @@ export class App {
     )
       return 'groups';
     if (this.currentUrl().startsWith('/friends')) return 'friends';
+    if (this.currentUrl().startsWith('/search')) return 'search';
+    if (this.currentUrl().startsWith('/analytics')) return 'analytics';
     if (/^\/(activity|notifications)/.test(this.currentUrl())) return 'activity';
     return this.currentUrl().startsWith('/profile') ? 'profile' : 'overview';
   });
