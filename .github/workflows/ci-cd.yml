@@ -9,9 +9,54 @@ on:
 permissions:
   contents: read
 
+# A newer push supersedes an older run on the same PR or branch. Main is never cancelled, so a
+# release always finishes its deployment.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
+  # PRs and dev pushes only run the side that changed. Main and manual runs always run everything,
+  # because a deployment needs the tested image and the Pages artifact.
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          all() { echo "backend=true" >> "$GITHUB_OUTPUT"; echo "frontend=true" >> "$GITHUB_OUTPUT"; exit 0; }
+          if [[ "$EVENT" == pull_request ]]; then
+            files=$(git diff --name-only "origin/$BASE_REF...HEAD")
+          elif [[ "$EVENT" == push && "$REF" != refs/heads/main && -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] \
+            && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          else
+            all
+          fi
+          printf '%s\n' "$files"
+          shared='^\.github/workflows/'
+          backend=false frontend=false
+          if grep -qE "$shared|^(backend/|deploy/|compose[^/]*\.ya?ml$)" <<<"$files"; then backend=true; fi
+          if grep -qE "$shared|^frontend/" <<<"$files"; then frontend=true; fi
+          echo "backend=$backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=$frontend" >> "$GITHUB_OUTPUT"
+
   backend:
     name: Backend tests
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -22,11 +67,18 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
+      # The wrapper downloads Maven itself on every run unless its distribution is cached.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       - run: ./mvnw -B spotless:check verify
         working-directory: backend
 
   frontend:
     name: Frontend tests and build
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -53,7 +105,9 @@ jobs:
 
   containers:
     name: Verify containers and publish release
-    needs: [backend, frontend]
+    needs: [changes, backend, frontend]
+    # Runs when the backend side changed and nothing it needs failed (a skipped frontend is fine).
+    if: ${{ !cancelled() && !failure() && needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
